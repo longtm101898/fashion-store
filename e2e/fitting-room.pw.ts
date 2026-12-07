@@ -23,9 +23,11 @@ test("the try-on API rejects oversized JSON with or without a declared length", 
 
 test("PDP deep-links to fitting room; a consented sample can be compared and added to the bag", async ({ page }) => {
   await page.goto("/en/shop/brick-blazer");
-  await page.getByRole("link", { name: "Try on online" }).click();
+  const tryOn = page.getByRole("link", { name: "Try on online" });
+  await expect(tryOn).toHaveAccessibleDescription(/pre-rendered sample/);
+  await tryOn.click();
   await expect(page).toHaveURL(/\/en\/fitting-room\?product=brick-blazer$/);
-  await expect(page.getByRole("combobox", { name: "Tops", exact: true })).toHaveValue("brick-blazer");
+  await expect(page.getByRole("button", { name: "Relaxed blazer", exact: true })).toHaveAttribute("aria-pressed", "true");
   const chooseSample = page.getByRole("button", { name: "Use sample model" });
   await expect(chooseSample).toBeDisabled();
   await expect(page.getByLabel("Upload photo", { exact: true })).toBeDisabled();
@@ -38,6 +40,8 @@ test("PDP deep-links to fitting room; a consented sample can be compared and add
   await expect(page.getByText("Preparing your sample result…")).toBeVisible();
   const slider = page.getByRole("slider", { name: "Reveal sample result" });
   await expect(slider).toBeVisible({ timeout: 10000 });
+  await expect(page.locator(".fitting-result-status")).toBeFocused();
+  await expect(page.getByText("This pre-rendered sample does not show your photo or the garments you selected.")).toBeVisible();
   await slider.focus();
   await page.keyboard.press("ArrowRight");
   await expect(slider).toHaveValue("51");
@@ -49,7 +53,7 @@ test("PDP deep-links to fitting room; a consented sample can be compared and add
   const bag = page.getByRole("dialog", { name: "Bag" });
   await expect(bag.getByText("Relaxed blazer")).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Delete my photo" }).click();
+  await page.getByRole("button", { name: "Remove sample" }).click();
   await expect(slider).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start mock try-on" })).toBeDisabled();
 });
@@ -116,7 +120,70 @@ test("replacement validation and a running try-on cannot overlap", async ({ page
   await expect(upload).toBeDisabled();
   await expect(page.getByRole("button", { name: "Open camera" })).toBeDisabled();
   await expect(page.getByRole("slider", { name: "Reveal sample result" })).toBeVisible({ timeout: 10000 });
+  await expect(page.locator(".fitting-comparison img[src^='blob:']")).toHaveCount(0);
   await expect(upload).toBeEnabled();
+});
+
+test("a running job locks garment edits without locking personal photo deletion", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.route("**/api/try-on/*", (route) => route.fulfill({ json: { status: "pending" } }));
+  await page.goto("/en/fitting-room?product=brick-blazer");
+  const consent = page.getByRole("checkbox", { name: /I agree/ });
+  await expect(page.getByRole("button", { name: "Use sample model" })).toBeInViewport({ ratio: 1 });
+  await consent.check();
+  await page.getByLabel("Upload photo", { exact: true }).setInputFiles("public/fitting-room/model-before.webp");
+  const start = page.getByRole("button", { name: "Start mock try-on" });
+  await expect(start).toBeEnabled();
+  await start.evaluate((button) => button.scrollIntoView({ block: "end", behavior: "instant" }));
+  const accepted = page.waitForResponse((response) => response.url().endsWith("/api/try-on") && response.status() === 202);
+  await start.click();
+  await accepted;
+  const card = page.getByRole("button", { name: "Relaxed blazer", exact: true });
+  await expect(card).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Bottoms", exact: true })).toBeDisabled();
+  await expect(page.getByText("Preparing your sample result…")).toBeInViewport({ ratio: 1 });
+  await expect(consent).toBeEnabled();
+  const remove = page.getByRole("button", { name: "Delete my photo" });
+  await expect(remove).toBeEnabled();
+  await remove.click();
+  await expect(consent).toBeFocused();
+  await expect(card).toBeEnabled();
+  await expect(card).toHaveAttribute("aria-pressed", "true");
+  await expect(start).toBeDisabled();
+  await expect(page.locator(".fitting-photo-token")).toHaveCount(0);
+});
+
+test("thumbnail cards show the selected outfit and preserve category rules", async ({ page }) => {
+  await page.goto("/en/fitting-room?product=brick-blazer");
+  const selected = page.locator(".fitting-outfit-summary");
+  const chooseFirst = async (category: string) => {
+    await page.getByRole("button", { name: category, exact: true }).click();
+    const card = page.getByRole("list", { name: category, exact: true }).getByRole("button").first();
+    const name = await card.innerText();
+    await card.click();
+    await expect(card).toHaveAttribute("aria-pressed", "true");
+    await expect(selected).toContainText(name);
+    return name;
+  };
+  const bottoms = await chooseFirst("Bottoms");
+  await expect(selected).toContainText("Relaxed blazer");
+  await chooseFirst("Dresses");
+  await expect(selected).not.toContainText("Relaxed blazer");
+  await expect(selected).not.toContainText(bottoms);
+});
+
+test("transient failures offer a retry and quota exhaustion offers size help instead", async ({ page }) => {
+  let attempts = 0;
+  await page.route("**/api/try-on", (route) => route.fulfill({ status: ++attempts === 1 ? 500 : 429 }));
+  await page.goto("/en/fitting-room?product=brick-blazer");
+  await page.getByRole("checkbox", { name: /I agree/ }).check();
+  await page.getByRole("button", { name: "Use sample model" }).click();
+  await page.getByRole("button", { name: "Start mock try-on" }).click();
+  await page.getByRole("button", { name: "Retry mock try-on" }).click();
+  await expect(page.locator(".fitting-result-status")).toContainText("daily try-on limit");
+  await expect(page.getByRole("button", { name: "Retry mock try-on" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Start mock try-on" })).toBeDisabled();
+  await expect(page.getByRole("combobox", { name: "Select a size : Relaxed blazer" })).toBeEnabled();
 });
 
 test("the fitting room drawer opens the bag at the top on mobile", async ({ page }) => {

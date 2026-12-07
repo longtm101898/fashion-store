@@ -7,6 +7,7 @@ import { useCart } from "@/lib/cart";
 import { productColors, productImage, sizes, type Product, type Size } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
 import { getDictionary } from "@/lib/dictionary";
+import { getFittingCopy } from "@/lib/fitting-copy";
 import { measurements, sizeGuide, suggestSize } from "@/lib/sizing";
 import type { Locale } from "@/lib/store";
 import { fittingPath } from "@/lib/try-on";
@@ -55,6 +56,7 @@ export function SizeGuide({ locale, available, onSelect, open }: { locale: Local
 export function ProductDetails({ product, locale }: { product: Product; locale: Locale }) {
   const dictionary = getDictionary(locale);
   const copy = getCommerceCopy(locale);
+  const fitting = getFittingCopy(locale);
   const add = useCart((state) => state.add);
   const [view, setView] = useState<View>("front");
   const [selectedColor, setSelectedColor] = useState(0);
@@ -122,11 +124,12 @@ export function ProductDetails({ product, locale }: { product: Product; locale: 
             </div>
           </fieldset>
           <div className="pdp-actions">
-            <Link className="button button-primary" href={`/${locale}${fittingPath}?product=${product.id}`}>{dictionary.heroSecondary} <span aria-hidden="true">↗</span></Link>
+            <Link className="button button-primary" href={`/${locale}${fittingPath}?product=${product.id}`} aria-describedby="pdp-try-on-note">{dictionary.heroSecondary} <span aria-hidden="true">↗</span></Link>
             <button className="button button-ink" type="submit">{copy.addToBag}</button>
           </div>
           <p id={feedbackId} className={feedback === "size" ? "field-error" : "confirmation"} role="status">{feedback === "size" ? copy.choosePrompt : feedback === "added" ? copy.added : ""}</p>
         </form>
+        <p id="pdp-try-on-note" className="product-note">{fitting.demo} · {fitting.sampleNote}</p>
         <SizeGuide locale={locale} available={product.sizes} onSelect={pickSize} />
       </section>
     </div>
