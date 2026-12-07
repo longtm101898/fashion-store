@@ -67,3 +67,28 @@ test("USD checkout shows international shipping and card only; cart can remove a
   await page.getByRole("button", { name: /Remove: Relaxed blazer/ }).click();
   await expect(page.getByRole("main").getByText("Your bag is empty.")).toBeVisible();
 });
+
+test("cart items sync across tabs while opening the drawer does not write to storage", async ({ page, context }) => {
+  const other = await context.newPage();
+  await Promise.all([page.goto("/en/shop/brick-blazer"), other.goto("/en/shop/brick-blazer")]);
+  await page.getByRole("radio", { name: "M", exact: true }).check();
+  await page.getByRole("button", { name: "Add to bag" }).click();
+  const bag = other.getByRole("button", { name: "Bag (1)", exact: true });
+  await expect(bag).toBeVisible();
+  await other.evaluate(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "ltm.cart") throw new Error("Opening the drawer must not write the cart");
+      setItem.call(this, key, value);
+    };
+  });
+  await bag.click();
+  const drawer = other.getByRole("dialog", { name: "Bag" });
+  await expect(drawer.getByText(/Relaxed blazer/)).toBeVisible();
+  await other.keyboard.press("Escape");
+  await expect(drawer).not.toBeVisible();
+  await other.reload();
+  await other.getByRole("radio", { name: "L", exact: true }).check();
+  await other.getByRole("button", { name: "Add to bag" }).click();
+  await expect(page.getByRole("button", { name: "Bag (2)", exact: true })).toBeVisible();
+});

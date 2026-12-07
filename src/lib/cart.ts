@@ -7,8 +7,6 @@ import { cartLineKey, maxQuantity, resolveVariant, type CartLine, type CartVaria
 
 type CartState = {
   lines: CartLine[];
-  drawerOpen: boolean;
-  setDrawerOpen: (open: boolean) => void;
   add: (variant: CartVariant) => boolean;
   setQuantity: (key: string, quantity: number) => void;
   remove: (key: string) => void;
@@ -16,23 +14,26 @@ type CartState = {
 };
 const cartStorageKey = "ltm.cart";
 
+export const useCartDrawer = create<{ open: boolean; setOpen: (open: boolean) => void }>()((set) => ({
+  open: false,
+  setOpen: (open) => set({ open }),
+}));
+
 export const useCart = create<CartState>()(persist(
   (set) => ({
     lines: [],
-    drawerOpen: false,
-    setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
     add: (variant) => {
       if (!resolveVariant(variant)) return false;
       void useCart.persist?.rehydrate();
       set(({ lines }) => {
         const key = cartLineKey(variant);
         return {
-          drawerOpen: true,
           lines: lines.some((line) => cartLineKey(line) === key)
             ? lines.map((line) => cartLineKey(line) === key ? { ...line, quantity: Math.min(maxQuantity, line.quantity + 1) } : line)
             : [...lines, { ...variant, quantity: 1 }],
         };
       });
+      useCartDrawer.getState().setOpen(true);
       return true;
     },
     setQuantity: (key, quantity) => {
@@ -44,7 +45,10 @@ export const useCart = create<CartState>()(persist(
       void useCart.persist?.rehydrate();
       set(({ lines }) => ({ lines: lines.filter((line) => cartLineKey(line) !== key) }));
     },
-    clear: () => set({ lines: [], drawerOpen: false }),
+    clear: () => {
+      set({ lines: [] });
+      useCartDrawer.getState().setOpen(false);
+    },
   }),
   {
     name: cartStorageKey,

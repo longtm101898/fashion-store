@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { syncCartAcrossTabs, useCart } from "@/lib/cart";
+import { syncCartAcrossTabs, useCart, useCartDrawer } from "@/lib/cart";
 import { productImage, searchCatalog } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
 import { getDictionary } from "@/lib/dictionary";
@@ -48,7 +48,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   const copy = getCommerceCopy(locale);
   const { currency, setCurrency } = useCurrency();
   const lines = useCart((state) => state.lines);
-  const setDrawerOpen = useCart((state) => state.setDrawerOpen);
+  const setDrawerOpen = useCartDrawer((state) => state.setOpen);
   const count = lines.reduce((sum, item) => sum + item.quantity, 0);
   const pathname = usePathname();
   const path = pathname.slice(locale.length + 1);
