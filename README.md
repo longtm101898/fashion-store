@@ -18,11 +18,14 @@ npm run lint
 npm run typecheck
 npm test
 npm run build
+npx playwright install chromium
+npm run test:e2e
 ```
 
 ## Preview scope
 
 - Home and a filterable 24-piece catalog at `/vi/shop` and `/en/shop`. Search opens the localized Shop results.
 - Product detail pages have a gallery, color and size choices, and an approximate height/weight size suggestion. Measurements stay on the page and are never sent or saved.
-- The Zustand cart stores selected variants in this browser. Checkout, newsletter signup and the simulated fitting flow are not implemented yet. No photo upload or external services are used.
+- The cart drawer and cart page share the same browser-local bag. Checkout supports Vietnamese and international addresses, sample shipping fees, and mock VND/USD payment choices. A mock order clears the bag; contact and address details are not stored or sent. No payments, deliveries, or external services are used.
+- Newsletter signup and the simulated fitting flow are still placeholders.
 - Garment SVGs are original placeholders. Regenerate with `node scripts/generate-garments.mjs`. The bundled Newsreader and Be Vietnam Pro fonts are covered by `public/fonts/OFL.txt`.

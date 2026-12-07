@@ -28,7 +28,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const messages = getDictionary(locale);
 
   return (
-    <html lang={locale}>
+    <html lang={locale} data-scroll-behavior="smooth">
       <body id="top">
         <a className="skip-link" href="#content">{messages.skip}</a>
         <CurrencyProvider locale={locale}>
