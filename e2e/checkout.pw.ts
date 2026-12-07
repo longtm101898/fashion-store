@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { scrollAtHeadingMount } from "./scroll-landing";
 
 test("home to mock confirmation, with cart and checkout validation", async ({ page }) => {
   await page.goto("/vi");
@@ -92,3 +93,24 @@ test("cart items sync across tabs while opening the drawer does not write to sto
   await other.getByRole("button", { name: "Add to bag" }).click();
   await expect(page.getByRole("button", { name: "Bag (2)", exact: true })).toBeVisible();
 });
+
+for (const viewport of [{ width: 1440, height: 650 }, { width: 390, height: 844 }, { width: 320, height: 844 }]) {
+  test(`confirmation lands at the top at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/vi/shop/brick-blazer");
+    await page.getByRole("radio", { name: "M", exact: true }).check();
+    await page.getByRole("button", { name: "Thêm vào giỏ" }).click();
+    await page.getByRole("dialog", { name: "Giỏ hàng" }).getByRole("link", { name: "Thanh toán" }).click();
+    for (const [label, value] of [
+      ["Họ và tên", "Khách Mẫu"], ["Địa chỉ email", "example@example.com"], ["Số điện thoại", "0900000000"],
+      ["Số nhà, tên đường", "01 Đường Mẫu"], ["Phường / xã", "Phường Mẫu"], ["Tỉnh / thành phố", "Hà Nội"],
+    ]) {
+      await page.getByLabel(label).fill(value);
+    }
+    const submit = page.getByRole("button", { name: "Đặt hàng giả lập" });
+    await submit.scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const [landing] = await Promise.all([scrollAtHeadingMount(page, "Đã xác nhận đơn hàng."), submit.click()]);
+    expect(landing).toBe(0);
+  });
+}
