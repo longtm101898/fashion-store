@@ -22,10 +22,17 @@ test("the try-on API rejects oversized JSON with or without a declared length", 
   expect(status).toBe(413);
 });
 
-test("PDP deep-links to fitting room; a consented sample can be compared and added to the bag", async ({ page }) => {
+test("PDP deep-links to fitting room; a consented sample can be compared and added to the bag", async ({ page, baseURL }) => {
+  const poseRequests: string[] = [];
+  const offsite: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith("/fitting-room/pose/")) poseRequests.push(url.pathname);
+    if (url.protocol.startsWith("http") && url.origin !== new URL(baseURL!).origin) offsite.push(url.href);
+  });
   await page.goto("/en/shop/brick-blazer");
   const tryOn = page.getByRole("link", { name: "Try on online" });
-  await expect(tryOn).toHaveAccessibleDescription(/layered flat over the photo on your device/);
+  await expect(tryOn).toHaveAccessibleDescription(/renders garment illustrations on your device/);
   await page.getByRole("radio", { name: "Ink" }).check();
   await tryOn.click();
   await expect(page).toHaveURL(/\/en\/fitting-room\?product=brick-blazer&color=ink$/);
@@ -36,6 +43,7 @@ test("PDP deep-links to fitting room; a consented sample can be compared and add
   await expect(page.getByLabel("Upload photo", { exact: true })).toBeDisabled();
   await page.getByRole("checkbox", { name: /I agree/ }).check();
   await chooseSample.click();
+  expect(poseRequests).toEqual([]);
 
   const artwork = page.waitForRequest((request) => request.url().endsWith("/garments/brick-blazer-alt.svg") && request.resourceType() === "fetch");
   await page.getByRole("button", { name: "Preview outfit" }).click();
@@ -43,7 +51,11 @@ test("PDP deep-links to fitting room; a consented sample can be compared and add
   const slider = page.getByRole("slider", { name: "Reveal outfit preview" });
   await expect(slider).toBeVisible({ timeout: 10000 });
   await expect(page.locator(".fitting-result-status")).toBeFocused();
-  await expect(page.getByText(/Garment illustrations are layered flat/)).toBeVisible();
+  await expect(page.getByText(/The preview renders garment illustrations on your device/)).toBeVisible();
+  await expect(page.locator(".fitting-frame-status")).toContainText("Pose fitted.");
+  expect(poseRequests).toContain("/fitting-room/pose/runtime/vision_wasm_internal.wasm");
+  expect(poseRequests).toContain("/fitting-room/pose/pose_landmarker_lite.task");
+  expect(offsite).toEqual([]);
   await slider.focus();
   await page.keyboard.press("ArrowRight");
   await expect(slider).toHaveValue("51");
@@ -92,7 +104,7 @@ test("the comparison waits for the photo and artwork and can be dragged or adjus
   }
 
   await expect(slider).toBeVisible();
-  await expect(status).toHaveText("Comparison ready.");
+  await expect(status).toContainText("Comparison ready.");
   await expect(status).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(slider).toBeFocused();
@@ -133,6 +145,23 @@ test("the comparison explains when artwork fails to load and allows a retry", as
   await page.unroute("**/garments/brick-blazer.svg");
   await page.getByRole("button", { name: "Retry preview" }).click();
   await expect(page.getByRole("slider", { name: "Reveal outfit preview" })).toBeVisible();
+});
+
+test("a blocked pose model still produces a downloadable and adjustable preview", async ({ page }) => {
+  await page.route("**/pose_landmarker_lite.task", (route) => route.abort());
+  await page.goto("/en/fitting-room?product=brick-blazer");
+  await page.getByRole("checkbox", { name: /I agree/ }).check();
+  await page.getByRole("button", { name: "Use sample model" }).click();
+  await page.getByRole("button", { name: "Preview outfit" }).click();
+  await expect(page.getByRole("slider", { name: "Reveal outfit preview" })).toBeVisible();
+  await expect(page.locator(".fitting-frame-status")).toContainText("No reliable pose was available.");
+  await page.getByRole("button", { name: "Adjust placement" }).click();
+  const scale = page.getByRole("slider", { name: "Scale" });
+  await scale.press("ArrowRight");
+  await expect(scale).toHaveValue("101");
+  const file = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download preview" }).click();
+  expect((await file).suggestedFilename()).toBe("ltm-outfit-preview.png");
 });
 
 test.describe("mobile comparison gestures", () => {
@@ -203,6 +232,7 @@ test("a personal upload is composited locally and is cleared when consent is wit
   await page.getByRole("button", { name: "Preview outfit" }).click();
   const slider = page.getByRole("slider", { name: "Reveal outfit preview" });
   await expect(slider).toBeVisible();
+  await expect(page.locator(".fitting-frame-status")).toContainText("No reliable pose was available.");
   const pixels = await page.locator(".fitting-frames canvas").evaluateAll((layers) => layers.map((node) => {
     const ctx = (node as HTMLCanvasElement).getContext("2d")!;
     return [[10, 10], [375, 510]].map(([x, y]) => [...ctx.getImageData(x, y, 1, 1).data]);
@@ -276,7 +306,10 @@ test("replacement validation and a running try-on cannot overlap", async ({ page
   await page.evaluate(() => {
     const decode = window.createImageBitmap;
     window.createImageBitmap = (source) => new Promise((resolve) => {
-      window.addEventListener("continue-photo-validation", () => resolve(decode(source)), { once: true });
+      window.addEventListener("continue-photo-validation", () => {
+        window.createImageBitmap = decode;
+        resolve(decode(source));
+      }, { once: true });
     });
   });
   const upload = page.getByLabel("Upload photo", { exact: true });

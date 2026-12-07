@@ -8,3 +8,4 @@ next-env.d.ts
 *.tsbuildinfo
 *.log
 .env*
+public/fitting-room/pose/runtime/

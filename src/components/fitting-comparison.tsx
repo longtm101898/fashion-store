@@ -45,7 +45,7 @@ export function Comparison({ preview, failed, copy, locale, originalAlt }: {
 
   return <div className="fitting-comparison">
     <p className="fitting-note fitting-frame-status" role="status" aria-live="polite" tabIndex={ready ? -1 : 0}>
-      {failed ? copy.frameError : ready ? copy.frameReady : copy.frameLoading}
+      {failed ? copy.frameError : ready ? `${copy.frameReady} ${preview.fitted ? copy.poseFitted : copy.poseFallback}` : copy.frameLoading}
     </p>
     <div className="fitting-comparison-labels" aria-hidden="true">
       <span>{editing ? "" : copy.before}</span><span>{copy.afterLabel}</span>

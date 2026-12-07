@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { defaultPlacement, photoFrame } from "./fitting-overlay";
+import { garmentMesh, poseFromLandmarks, triangleTransform, type Landmark, type Point } from "./fitting-pose";
+
+function standing() {
+  const points = Array.from({ length: 33 }, (): Landmark => ({ x: 0, y: 0, visibility: 0 }));
+  function pair(index: number, left: Point, right: Point) {
+    points[index] = { ...right, visibility: .95 };
+    points[index + 1] = { ...left, visibility: .95 };
+  }
+  pair(11, { x: .3, y: .25 }, { x: .62, y: .29 });
+  pair(13, { x: .24, y: .45 }, { x: .79, y: .47 });
+  pair(23, { x: .42, y: .53 }, { x: .65, y: .55 });
+  pair(25, { x: .32, y: .73 }, { x: .73, y: .72 });
+  pair(27, { x: .23, y: .91 }, { x: .78, y: .89 });
+  return points;
+}
+
+const bounds = photoFrame({ width: 720, height: 1080 });
+
+describe("landmark anchors", () => {
+  it("uses screen order for both sides and maps the photo's crop consistently", () => {
+    const pose = poseFromLandmarks(standing(), bounds)!;
+    expect(pose.shoulders[0].x).toBe(216);
+    expect(pose.shoulders[0].y).toBeCloseTo(201.6);
+    expect(pose.shoulders[1].y).toBeGreaterThan(pose.shoulders[0].y);
+    expect(pose.elbows![0].x).toBeLessThan(pose.shoulders[0].x);
+    expect(pose.knees![1].x).toBeCloseTo(525.6);
+    expect(pose.ankles![0].y).toBeGreaterThan(pose.knees![0].y);
+  });
+
+  it("rejects an uncertain torso but accepts cropped legs with inferred lower anchors", () => {
+    const points = standing();
+    points[25].visibility = 0;
+    points[27].visibility = 0;
+    const pose = poseFromLandmarks(points, bounds)!;
+    expect(pose.knees).toBeUndefined();
+    expect(pose.ankles).toBeUndefined();
+    const placement = defaultPlacement("bottoms");
+    const mesh = garmentMesh(pose, "trousers", { width: 235, height: 400 }, placement, placement);
+    expect(Math.max(...mesh.flatMap(({ target }) => target.map(({ y }) => y)))).toBeGreaterThan(pose.hips[1].y);
+    points[11].visibility = .1;
+    expect(poseFromLandmarks(points, bounds)).toBeNull();
+    expect(poseFromLandmarks([], bounds)).toBeNull();
+  });
+});
+
+describe("garment warp", () => {
+  it("follows shoulder tilt and independently maps spread knees, respecting manual placement", () => {
+    const pose = poseFromLandmarks(standing(), bounds)!;
+    const art = { width: 200, height: 300 };
+    const top = defaultPlacement("tops"), bottom = defaultPlacement("bottoms");
+    const blazer = garmentMesh(pose, "blazer", art, top, top);
+    expect(blazer[0].target[0].y).toBeLessThan(blazer[0].target[1].y);
+    const trousers = garmentMesh(pose, "trousers", art, bottom, bottom);
+    for (const knee of pose.knees!) {
+      expect(trousers.some(({ target }) => target.some(({ x, y }) => Math.hypot(x - knee.x, y - knee.y) < 1e-6))).toBe(true);
+    }
+    const moved = garmentMesh(pose, "blazer", art, { ...top, x: top.x + 10, y: top.y - 10 }, top);
+    expect(moved[0].target[0].x - blazer[0].target[0].x).toBeCloseTo(72);
+    expect(moved[0].target[0].y - blazer[0].target[0].y).toBeCloseTo(-90);
+  });
+
+  it("maps all three vertices with an affine transform and rejects a degenerate source", () => {
+    const source = [{ x: 3, y: 5 }, { x: 20, y: 8 }, { x: 9, y: 32 }] as [Point, Point, Point];
+    const target = [{ x: 42, y: 9 }, { x: 50, y: 0 }, { x: 66, y: 30 }] as [Point, Point, Point];
+    const [a, b, c, d, e, f] = triangleTransform(source, target)!;
+    source.forEach(({ x, y }, i) => {
+      expect(a * x + c * y + e).toBeCloseTo(target[i].x);
+      expect(b * x + d * y + f).toBeCloseTo(target[i].y);
+    });
+    expect(triangleTransform([source[0], source[0], source[2]], target)).toBeNull();
+  });
+});

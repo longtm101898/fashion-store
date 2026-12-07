@@ -6,6 +6,7 @@ export const tryOnCategories = ["tops", "bottoms", "one-pieces"] as const;
 export type TryOnCategory = (typeof tryOnCategories)[number];
 export const sizes = ["XS", "S", "M", "L", "XL"] as const;
 export type Size = (typeof sizes)[number];
+export type GarmentShape = "blazer" | "shirt" | "tee" | "trousers" | "skirt" | "dress" | "wrap";
 
 export type Product = {
   id: string;
@@ -13,6 +14,7 @@ export type Product = {
   color: Record<Locale, string>;
   price: Record<Currency, number>;
   tryOnCategory: TryOnCategory;
+  shape: GarmentShape;
   sizes: readonly Size[];
   tone: string;
   altColor: keyof typeof alternateColors;
