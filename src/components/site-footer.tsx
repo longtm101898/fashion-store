@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getDictionary } from "@/lib/dictionary";
 import type { Locale } from "@/lib/store";
+import { fittingPath } from "@/lib/try-on";
 
 export function SiteFooter({ locale }: { locale: Locale }) {
   const messages = getDictionary(locale);
@@ -18,7 +19,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             <span className="eyebrow">{messages.explore}</span>
             <Link href={`/${locale}#new`}>{messages.arrival}</Link>
             <Link href={`/${locale}/shop`}>{messages.shop}</Link>
-            <Link href={`/${locale}#fitting`}>{messages.fitting}</Link>
+            <Link href={`/${locale}${fittingPath}`}>{messages.fitting}</Link>
             <Link href={`/${locale}#lookbook`}>{messages.lookbook}</Link>
           </nav>
           <div className="footer-support">

@@ -46,8 +46,6 @@ const vi = {
   added: "Đã thêm vào giỏ.",
   choosePrompt: "Hãy chọn kích cỡ trước khi thêm vào giỏ.",
   related: "Món phối cùng.",
-  quantity: "Số lượng",
-  checkoutLater: "Chưa mở thanh toán trong bản này.",
 };
 
 const en: typeof vi = {
@@ -96,8 +94,6 @@ const en: typeof vi = {
   added: "Added to bag.",
   choosePrompt: "Choose a size before adding to your bag.",
   related: "Wear it with.",
-  quantity: "Quantity",
-  checkoutLater: "Checkout isn’t open in this preview.",
 };
 
 export const getCommerceCopy = (locale: Locale) => locale === "vi" ? vi : en;

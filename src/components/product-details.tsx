@@ -9,12 +9,13 @@ import { getCommerceCopy } from "@/lib/commerce-copy";
 import { getDictionary } from "@/lib/dictionary";
 import { measurements, sizeGuide, suggestSize } from "@/lib/sizing";
 import type { Locale } from "@/lib/store";
+import { fittingPath } from "@/lib/try-on";
 import { Price } from "./currency";
 
 const views = ["front", "closeup"] as const;
 type View = (typeof views)[number];
 
-function SizeGuide({ locale, available, onSelect }: { locale: Locale; available: readonly Size[]; onSelect: (size: Size) => void }) {
+export function SizeGuide({ locale, available, onSelect, open }: { locale: Locale; available: readonly Size[]; onSelect: (size: Size) => void; open?: boolean }) {
   const copy = getCommerceCopy(locale);
   const note = useId();
   const height = useRef<HTMLInputElement>(null);
@@ -27,7 +28,7 @@ function SizeGuide({ locale, available, onSelect }: { locale: Locale; available:
   }
 
   return (
-    <details className="size-guide">
+    <details className="size-guide" open={open}>
       <summary>{copy.sizeGuide}</summary>
       <div className="size-guide-body">
         <table>
@@ -85,7 +86,7 @@ export function ProductDetails({ product, locale }: { product: Product; locale: 
     <div className="pdp-layout">
       <section className="gallery" aria-label={copy.productView}>
         <figure className={`gallery-frame gallery-${view}`}>
-          <Image src={image} alt={`${name} · ${color.name[locale]} · ${copy[view]}`} width={480} height={640} preload={view === "front" && selectedColor === 0} />
+          <Image src={image} alt={`${name} · ${color.name[locale]} · ${copy[view]}`} width={480} height={640} loading="eager" fetchPriority="high" />
           <figcaption className="eyebrow">FIG. 0{views.indexOf(view) + 1} / {copy[view]}</figcaption>
         </figure>
         <div className="gallery-options">
@@ -121,7 +122,7 @@ export function ProductDetails({ product, locale }: { product: Product; locale: 
             </div>
           </fieldset>
           <div className="pdp-actions">
-            <Link className="button button-primary" href={`/${locale}#fitting`}>{dictionary.heroSecondary} <span aria-hidden="true">↗</span></Link>
+            <Link className="button button-primary" href={`/${locale}${fittingPath}?product=${product.id}`}>{dictionary.heroSecondary} <span aria-hidden="true">↗</span></Link>
             <button className="button button-ink" type="submit">{copy.addToBag}</button>
           </div>
           <p id={feedbackId} className={feedback === "size" ? "field-error" : "confirmation"} role="status">{feedback === "size" ? copy.choosePrompt : feedback === "added" ? copy.added : ""}</p>
