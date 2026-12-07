@@ -19,6 +19,17 @@ function standing() {
 const bounds = photoFrame({ width: 720, height: 1080 });
 
 describe("landmark anchors", () => {
+  it("rejects a torso entirely outside the visible crop of a wide photo", () => {
+    const points = standing();
+    [11, 12, 23, 24].forEach((i) => { points[i].x -= .29; });
+    expect(poseFromLandmarks(points, photoFrame({ width: 2400, height: 900 }))).toBeNull();
+  });
+
+  it("accepts a torso still visible when one shoulder is clipped", () => {
+    const wide = photoFrame({ width: 2400, height: 900 });
+    expect(poseFromLandmarks(standing(), wide)).not.toBeNull();
+  });
+
   it("uses screen order for both sides and maps the photo's crop consistently", () => {
     const pose = poseFromLandmarks(standing(), bounds)!;
     expect(pose.shoulders[0].x).toBe(216);

@@ -29,6 +29,8 @@ export function poseFromLandmarks(points: readonly Landmark[], photo: ReturnType
   const shoulders = pair(11, .5);
   const hips = pair(23, .5);
   if (!shoulders || !hips) return null;
+  const inFrame = ({ x, y }: Point) => x >= 0 && x <= frame.width && y >= 0 && y <= frame.height;
+  if (!inFrame(middle(shoulders)) || !inFrame(middle(hips))) return null;
   const across = sub(shoulders[1], shoulders[0]);
   const torso = sub(middle(hips), middle(shoulders));
   if (length(across) < 32 || torso.y < 55 || across.x < length(across) * .5
