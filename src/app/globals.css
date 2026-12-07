@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./fonts.css";
+@import "./commerce.css";
 
 @theme static {
   --color-paper: #f7f3eb;
@@ -68,8 +69,11 @@ button, summary { cursor: pointer; }
 .site-dialog input { display: block; background: var(--color-paper); width: 100%; min-height: 44px; border: 1px solid var(--color-stone); border-radius: var(--radius-control); margin: .4rem 0 .75rem; padding-inline: .75rem; }
 .site-dialog input::placeholder { color: var(--color-stone); }
 .search-status { margin-bottom: .5rem; font-size: .825rem; color: var(--color-stone); }
-.search-results li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .55rem; align-items: center; padding: .35rem 0; border-top: 1px solid var(--color-seam); font-size: .8rem; }
-.search-results small { display: block; color: var(--color-stone); }
+.header-search-results { margin-top: 1rem; }
+.header-result, .cart-preview-items li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .55rem; align-items: center; padding: .35rem 0; border-top: 1px solid var(--color-seam); font-size: .8rem; }
+.header-result small, .cart-preview-items small { display: block; color: var(--color-stone); }
+.header-result:hover, .cart-preview-items a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.cart-preview-items { margin-bottom: .75rem; }
 .bag-preview .button { margin-top: 1rem; }
 .drawer-nav a { display: flex; justify-content: space-between; align-items: center; min-height: 52px; border-bottom: 1px solid var(--color-seam); }
 .drawer-nav a:hover { color: var(--color-brick); }
@@ -108,9 +112,6 @@ button, summary { cursor: pointer; }
 .category { min-width: 0; border: 1px solid var(--color-seam); padding: clamp(.8rem, 2vw, 1.5rem); background: var(--color-paper); }
 .category h3 { font-size: clamp(1.45rem, 3vw, 2.5rem); line-height: 1; margin-top: .3rem; }
 .category p { font-size: .8rem; margin-top: .3rem; color: var(--color-stone); }
-.catalog-preview { margin-top: 1rem; }
-.catalog-preview summary { min-height: 44px; padding: .6rem 0; font-size: .875rem; font-weight: 600; color: var(--color-brick); }
-.catalog-preview .product-grid { padding-top: 1rem; row-gap: 1.25rem; }
 
 .feature-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1rem; padding-block: clamp(2.75rem, 6vw, 5.25rem); }
 .feature { padding: clamp(1.15rem, 4vw, 3.8rem); }
