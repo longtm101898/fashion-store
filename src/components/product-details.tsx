@@ -124,12 +124,12 @@ export function ProductDetails({ product, locale }: { product: Product; locale: 
             </div>
           </fieldset>
           <div className="pdp-actions">
-            <Link className="button button-primary" href={`/${locale}${fittingPath}?product=${product.id}`} aria-describedby="pdp-try-on-note">{dictionary.heroSecondary} <span aria-hidden="true">↗</span></Link>
+            <Link className="button button-primary" href={`/${locale}${fittingPath}?product=${product.id}&color=${color.id}`} aria-describedby="pdp-try-on-note">{dictionary.heroSecondary} <span aria-hidden="true">↗</span></Link>
             <button className="button button-ink" type="submit">{copy.addToBag}</button>
           </div>
           <p id={feedbackId} className={feedback === "size" ? "field-error" : "confirmation"} role="status">{feedback === "size" ? copy.choosePrompt : feedback === "added" ? copy.added : ""}</p>
         </form>
-        <p id="pdp-try-on-note" className="product-note">{fitting.demo} · {fitting.sampleNote}</p>
+        <p id="pdp-try-on-note" className="product-note">{fitting.previewNote}</p>
         <SizeGuide locale={locale} available={product.sizes} onSelect={pickSize} />
       </section>
     </div>

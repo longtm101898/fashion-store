@@ -1,8 +1,6 @@
 import { getProduct } from "./catalog";
 
 export const fittingPath = "/fitting-room";
-export const pollInterval = 2_000;
-export const pollTimeout = 60_000;
 export const maxPhotoBytes = 8 * 1024 * 1024;
 export const photoTypes = ["image/jpeg", "image/png", "image/webp"] as const;
 export const sampleModel = { id: "studio-01", before: "/fitting-room/model-before.webp", after: "/fitting-room/model-after.webp" } as const;
