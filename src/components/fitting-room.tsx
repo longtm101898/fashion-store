@@ -134,8 +134,9 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
   }
 
   async function chooseFile(file: Blob) {
-    clearPhoto();
-    const version = fileVersion.current;
+    const version = ++fileVersion.current;
+    setCamera(false);
+    setPhotoMessage(null);
     setChecking(true);
     try {
       const failure = await validatePhoto(file);
@@ -143,8 +144,11 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
       if (failure) { setPhotoMessage(failure); return; }
       const hash = await hashPhoto(file);
       if (version === fileVersion.current) {
-        photoUrl.current = URL.createObjectURL(file);
-        setPhoto({ reference: { hash }, src: photoUrl.current });
+        const src = URL.createObjectURL(file);
+        if (photoUrl.current) URL.revokeObjectURL(photoUrl.current);
+        photoUrl.current = src;
+        resetResult();
+        setPhoto({ reference: { hash }, src });
       }
     } catch {
       if (version === fileVersion.current) setPhotoMessage("hashError");
@@ -211,8 +215,7 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
               }} /><span>{copy.upload}</span>
             </label>
             <button type="button" className="button button-outline" disabled={!consent} aria-expanded={camera} onClick={() => {
-              if (camera) setCamera(false);
-              else { clearPhoto(); setCamera(true); }
+              setCamera(!camera);
             }}>{copy.camera}</button>
           </div>
           {camera && <FittingCamera locale={locale} onPhoto={(blob) => void chooseFile(blob)} />}

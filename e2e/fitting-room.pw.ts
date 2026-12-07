@@ -1,4 +1,24 @@
 import { expect, test } from "@playwright/test";
+import { request as httpRequest } from "node:http";
+
+test("the try-on API rejects oversized JSON with or without a declared length", async ({ request, baseURL }) => {
+  const response = await request.post("/api/try-on", { data: { extra: "x".repeat(512) } });
+  expect(response.status()).toBe(413);
+
+  const status = await new Promise<number | undefined>((resolve, reject) => {
+    const upload = httpRequest(new URL("/api/try-on", baseURL), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Transfer-Encoding": "chunked" },
+    }, (incoming) => {
+      incoming.resume();
+      resolve(incoming.statusCode);
+    });
+    upload.on("error", reject);
+    upload.write(" ".repeat(400));
+    upload.end(" ".repeat(200));
+  });
+  expect(status).toBe(413);
+});
 
 test("PDP deep-links to fitting room; a consented sample can be compared and added to the bag", async ({ page }) => {
   await page.goto("/en/shop/brick-blazer");
@@ -44,7 +64,21 @@ test("a personal upload only sends its hash and is cleared when consent is withd
   await upload.setInputFiles({ name: "fake.jpg", mimeType: "image/jpeg", buffer: Buffer.from("not a photo") });
   await expect(alert).toHaveText("Choose a valid JPG, PNG or WebP image.");
   await upload.setInputFiles("public/fitting-room/model-before.webp");
-  await expect(page.locator(".fitting-photo-token img")).toHaveAttribute("src", /^blob:/);
+  const photo = page.locator(".fitting-photo-token img");
+  await expect(photo).toHaveAttribute("src", /^blob:/);
+  const original = (await photo.getAttribute("src"))!;
+  await upload.setInputFiles({ name: "invalid.png", mimeType: "image/png", buffer: Buffer.from("not a photo") });
+  await expect(alert).toHaveText("Choose a valid JPG, PNG or WebP image.");
+  await expect(photo).toHaveAttribute("src", original);
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.resolve(new MediaStream());
+  });
+  const camera = page.getByRole("button", { name: "Open camera" });
+  await camera.click();
+  await expect(camera).toHaveAttribute("aria-expanded", "true");
+  await camera.click();
+  await expect(camera).toHaveAttribute("aria-expanded", "false");
+  await expect(photo).toHaveAttribute("src", original);
 
   const sent = page.waitForRequest((request) => request.url().endsWith("/api/try-on") && request.method() === "POST");
   await page.getByRole("button", { name: "Start mock try-on" }).click();
