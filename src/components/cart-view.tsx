@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { useCart, useCartReady } from "@/lib/cart";
+import { useCart, useCartDrawer, useCartReady } from "@/lib/cart";
 import { productImage } from "@/lib/catalog";
 import { getCheckoutCopy } from "@/lib/checkout-copy";
 import { getDictionary } from "@/lib/dictionary";
@@ -62,8 +62,8 @@ export function CartDrawer({ locale }: { locale: Locale }) {
   const dictionary = getDictionary(locale);
   const { currency } = useCurrency();
   const lines = useCart((state) => state.lines);
-  const open = useCart((state) => state.drawerOpen);
-  const setOpen = useCart((state) => state.setDrawerOpen);
+  const open = useCartDrawer((state) => state.open);
+  const setOpen = useCartDrawer((state) => state.setOpen);
   const ready = useCartReady();
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
