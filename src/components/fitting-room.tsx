@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useCart } from "@/lib/cart";
 import { catalog, getProduct, productColors, productImage, tryOnCategories, type Product, type Size, type TryOnCategory } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
@@ -31,11 +31,11 @@ function Portrait({ src, alt, thumbnail }: { src: string; alt: string; thumbnail
     sizes={thumbnail ? "40px" : "(max-width: 740px) calc(100vw - 4rem), (max-width: 1400px) 40vw, 520px"} />;
 }
 
-function Comparison({ before, beforeAlt, after, copy }: { before: string; beforeAlt: string; after: string; copy: FittingCopy }) {
+function Comparison({ after, copy }: { after: string; copy: FittingCopy }) {
   const [reveal, setReveal] = useState(50);
   return <div className="fitting-comparison">
     <div className="fitting-split" style={{ "--reveal": `${reveal}%` } as CSSProperties}>
-      <Portrait src={before} alt={beforeAlt} />
+      <Portrait src={sampleModel.before} alt={copy.modelPhoto} />
       <div className="fitting-after"><Portrait src={after} alt={copy.after} /></div>
       <span className="fitting-divider" aria-hidden="true" />
       <span className="fitting-before-tag" aria-hidden="true">{copy.before}</span>
@@ -54,15 +54,15 @@ function OutfitItem({ product, locale, fallback }: { product: Product; locale: L
   const copy = getFittingCopy(locale);
   const commerce = getCommerceCopy(locale);
   const name = product.name[locale];
+  const sizeHint = useId();
   return <li className="fitting-item">
     <div className="fitting-item-intro">
       <Image src={productImage(product.id)} width={54} height={72} alt="" />
       <div><h3>{name}</h3><Price amounts={product.price} /></div>
     </div>
-    <SizeGuide locale={locale} available={product.sizes} onSelect={setSize} open={fallback || undefined} />
     <div className="fitting-item-actions">
       <label className="fitting-field">{copy.selectSize}<span className="sr-only">: {name}</span>
-        <select value={size} onChange={(event) => setSize(event.currentTarget.value as Size | "")}>
+        <select value={size} aria-describedby={!size ? sizeHint : undefined} onChange={(event) => setSize(event.currentTarget.value as Size | "")}>
           <option value="">{copy.none}</option>
           {product.sizes.map((option) => <option key={option}>{option}</option>)}
         </select>
@@ -71,6 +71,8 @@ function OutfitItem({ product, locale, fallback }: { product: Product; locale: L
         if (size) add({ productId: product.id, size, color: productColors(product)[0].id });
       }}>{commerce.addToBag}<span className="sr-only">: {name}</span></button>
     </div>
+    {!size && <p id={sizeHint} className="fitting-note">{copy.sizeNeeded}</p>}
+    <SizeGuide locale={locale} available={product.sizes} onSelect={setSize} open={fallback || undefined} />
   </li>;
 }
 
@@ -83,14 +85,21 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
   const [checking, setChecking] = useState(false);
   const [photoMessage, setPhotoMessage] = useState<"fileType" | "fileSize" | "hashError" | "removed" | null>(null);
   const [outfit, setOutfit] = useState<Outfit>(initial ? { [initial.tryOnCategory]: initial.id } : {});
+  const [category, setCategory] = useState<TryOnCategory>(initial?.tryOnCategory ?? "tops");
   const [run, setRun] = useState<Run>({ state: "idle" });
   const fileVersion = useRef(0);
   const photoUrl = useRef<string | null>(null);
   const request = useRef<AbortController | null>(null);
   const resultHeading = useRef<HTMLParagraphElement>(null);
+  const actionMessage = useRef<HTMLDivElement>(null);
+  const runTrigger = useRef<HTMLButtonElement | null>(null);
   const sampleButton = useRef<HTMLButtonElement>(null);
-  const chosen = Object.values(outfit).map((id) => getProduct(id)).filter((product) => product !== undefined);
+  const consentInput = useRef<HTMLInputElement>(null);
+  const chosen = tryOnCategories.map((group) => outfit[group]).filter((id) => id !== undefined).map(getProduct).filter((product) => product !== undefined);
   const pending = run.state === "pending";
+  const reason = run.state === "error" ? run.reason : undefined;
+  const needs = !photo && !checking ? copy.needPhoto : !chosen.length ? copy.needOutfit : "";
+  const actionStatus = pending ? copy.waiting : reason ? copy[reason] : run.state === "done" ? copy.ready : needs;
   const personal = photo && "hash" in photo.reference ? photo.src : null;
 
   useEffect(() => () => {
@@ -113,13 +122,22 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
   }, [personal]);
 
   useEffect(() => {
-    if (run.state === "done" || run.state === "error") resultHeading.current?.focus();
+    if (run.state !== "done" && run.state !== "error") return;
+    if (runTrigger.current && document.activeElement === runTrigger.current) resultHeading.current?.focus();
+    runTrigger.current = null;
   }, [run.state]);
+
+  useLayoutEffect(() => {
+    if (pending && actionMessage.current && actionMessage.current.getBoundingClientRect().bottom > window.innerHeight) {
+      actionMessage.current.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+  }, [pending]);
 
   function resetResult() {
     request.current?.abort();
     request.current = null;
-    setRun({ state: "idle" });
+    runTrigger.current = null;
+    setRun((current) => current.state === "error" && current.reason === "rate" ? current : { state: "idle" });
   }
 
   function clearPhoto() {
@@ -159,6 +177,7 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
   }
 
   function selectGarment(category: TryOnCategory, id: string) {
+    if (request.current) return;
     resetResult();
     setOutfit((current) => {
       const next = category === "one-pieces" && id ? {} : { ...current };
@@ -169,10 +188,11 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
     });
   }
 
-  async function start() {
-    if (!consent || !photo || !chosen.length || checking || request.current) return;
+  async function start(trigger: HTMLButtonElement) {
+    if (!consent || !photo || !chosen.length || checking || request.current || reason === "rate") return;
     const controller = new AbortController();
     request.current = controller;
+    runTrigger.current = trigger;
     setCamera(false);
     setRun({ state: "pending" });
     try {
@@ -188,29 +208,27 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
 
   return <main id="content" tabIndex={-1} className="section-shell fitting-room">
     <header className="fitting-heading">
-      <p className="eyebrow accent">{copy.studio}</p>
+      <p className="eyebrow accent">{copy.studio} <span className="fitting-badge">{copy.demo}</span></p>
       <h1>{copy.title}</h1>
       <p>{copy.intro}</p>
-      <span className="eyebrow fitting-badge">{copy.demo}</span>
     </header>
     <div className="fitting-layout">
       <div className="fitting-inputs">
         <Step number="01" title={copy.photoStep}>
           <p id="fitting-privacy" className="fitting-note">{copy.privacy}</p>
           <label className="fitting-consent">
-            <input type="checkbox" checked={consent} aria-describedby="fitting-privacy" onChange={(event) => {
+            <input ref={consentInput} type="checkbox" checked={consent} aria-describedby="fitting-privacy" onChange={(event) => {
               setConsent(event.currentTarget.checked);
               if (!event.currentTarget.checked) clearPhoto();
             }} />{copy.consent}
           </label>
-          <p className="fitting-note">{copy.photoTips}</p>
           <div className="fitting-photo-actions">
-            <button ref={sampleButton} type="button" className="button button-outline" disabled={!consent || pending} onClick={() => {
+            <button ref={sampleButton} type="button" className="button button-primary" disabled={!consent || pending} onClick={() => {
               clearPhoto();
               setPhoto({ reference: { sampleId: sampleModel.id }, src: sampleModel.before });
             }}>{copy.sample}</button>
             <label className="button button-outline fitting-upload" aria-disabled={!consent || pending}>
-              <input type="file" accept={photoTypes.join(",")} disabled={!consent || pending} onChange={(event) => {
+              <input type="file" accept={photoTypes.join(",")} aria-describedby="fitting-photo-tips" disabled={!consent || pending} onChange={(event) => {
                 const file = event.currentTarget.files?.[0];
                 event.currentTarget.value = "";
                 if (file) void chooseFile(file);
@@ -220,6 +238,7 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
               setCamera(!camera);
             }}>{copy.camera}</button>
           </div>
+          <p id="fitting-photo-tips" className="fitting-note">{copy.photoTips}</p>
           {camera && <FittingCamera locale={locale} onPhoto={(blob) => void chooseFile(blob)} />}
           {checking && <p role="status">{copy.photoBusy}</p>}
           {photoMessage && <p role={photoMessage === "removed" ? "status" : "alert"} className={photoMessage === "removed" ? undefined : "field-error"}>{copy[photoMessage]}</p>}
@@ -229,24 +248,45 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
             <button type="button" className="button button-outline" onClick={() => {
               clearPhoto();
               setPhotoMessage("removed");
-              sampleButton.current?.focus();
-            }}>{copy.remove}</button>
+              (pending ? consentInput.current : sampleButton.current)?.focus();
+            }}>{personal ? copy.remove : copy.removeSample}</button>
           </div>}
         </Step>
         <Step number="02" title={copy.outfitStep}>
           <p className="fitting-note">{copy.outfitHint}</p>
-          <div className="fitting-selects">{tryOnCategories.map((category) => <label className="fitting-field" key={category}>{dictionary[category]}
-            <select value={outfit[category] ?? ""} onChange={(event) => selectGarment(category, event.currentTarget.value)}>
-              <option value="">{copy.none}</option>
-              {catalog.filter((product) => product.tryOnCategory === category).map((product) => <option key={product.id} value={product.id}>{product.name[locale]}</option>)}
-            </select>
-          </label>)}</div>
-          {chosen.length > 0 && <ul className="fitting-chosen">{chosen.map((product) => <li key={product.id}><Image src={productImage(product.id)} width={45} height={60} alt="" /><span>{product.name[locale]}</span></li>)}</ul>}
-          <button type="button" className="button button-primary" disabled={!consent || !photo || !chosen.length || checking || pending} onClick={() => void start()}>{copy.start}</button>
+          <fieldset className="fitting-garments" disabled={pending}>
+            <legend className="sr-only">{copy.garmentCategory}</legend>
+            <div className="fitting-categories">
+              {tryOnCategories.map((group) => <button type="button" className="button button-outline" aria-pressed={category === group} onClick={() => setCategory(group)} key={group}>{dictionary[group]}</button>)}
+            </div>
+            <ul className="fitting-cards" aria-label={dictionary[category]}>
+              {catalog.filter((product) => product.tryOnCategory === category)
+                .sort((a, b) => Number(b.id === initial?.id) - Number(a.id === initial?.id)).map((product) => <li key={product.id}>
+                <button type="button" className="fitting-card" aria-pressed={outfit[category] === product.id} onClick={() => selectGarment(category, outfit[category] === product.id ? "" : product.id)}>
+                  <Image src={productImage(product.id)} width={96} height={128} alt="" />
+                  <span>{product.name[locale]}</span>
+                </button>
+              </li>)}
+            </ul>
+          </fieldset>
+          <div className="fitting-outfit-summary">
+            <p className="eyebrow">{copy.selectedOutfit}</p>
+            {chosen.length > 0 ? <ul className="fitting-chosen">{chosen.map((product) => <li key={product.id}><Image src={productImage(product.id)} width={30} height={40} alt="" /><span>{product.name[locale]}</span></li>)}</ul>
+              : <p className="fitting-note">{copy.noGarments}</p>}
+          </div>
+          <div className="fitting-action">
+            <button type="button" className="button button-primary"
+              disabled={!photo || !chosen.length || checking}
+              aria-disabled={pending || reason === "rate" || undefined}
+              aria-describedby="fitting-action-status"
+              onClick={(event) => void start(event.currentTarget)}>{reason && reason !== "rate" ? copy.retry : copy.start}</button>
+            <div ref={actionMessage} id="fitting-action-status" role="status" className={pending ? "fitting-progress" : "fitting-note"}>{actionStatus}</div>
+            {pending && <p className="fitting-note">{copy.locked}</p>}
+            {(run.state === "done" || reason) && <a className="editorial-link fitting-result-link" href="#fitting-step-03">{reason ? copy.viewFallback : copy.viewResult}</a>}
+          </div>
         </Step>
       </div>
       <Step number="03" title={copy.resultStep}>
-        {pending && <p role="status" className="fitting-progress">{copy.waiting}</p>}
         {run.state === "error" && <>
           <p ref={resultHeading} tabIndex={-1} className="field-error fitting-result-status">{copy[run.reason]}</p>
           <h3 className="fitting-fallback-title">{copy.fallback}</h3>
@@ -254,11 +294,14 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
         </>}
         {run.state === "done" && photo ? <>
           <p ref={resultHeading} tabIndex={-1} className="fitting-result-status">{copy.ready}</p>
-          <Comparison before={photo.src} beforeAlt={personal ? copy.localPhoto : copy.modelPhoto} after={run.imageUrl} copy={copy} />
+          <p className="fitting-note fitting-sample-note">{copy.sampleNote}</p>
+          <Comparison after={run.imageUrl} copy={copy} />
           <a className="button button-outline" href={run.imageUrl} download="ltm-sample-result.webp">{copy.download}</a>
         </> : <figure className="fitting-preview">
-          <Portrait src={run.state === "error" ? sampleModel.after : photo?.src ?? sampleModel.before} alt={run.state === "error" ? copy.after : personal ? copy.localPhoto : copy.modelPhoto} />
-          <figcaption className="eyebrow">{run.state === "error" ? copy.afterLabel : personal ? copy.localPhoto : copy.modelPhoto}</figcaption>
+          <Portrait src={reason ? sampleModel.after : sampleModel.before} alt={reason ? copy.after : copy.modelPhoto} />
+          <figcaption><span className="eyebrow">{reason ? copy.afterLabel : copy.modelPhoto}</span>
+            {!reason && !pending && <p className="fitting-note">{copy.idle}</p>}
+          </figcaption>
         </figure>}
         {(run.state === "done" || run.state === "error") && <ul className="fitting-items">
           {chosen.map((product) => <OutfitItem key={product.id} product={product} locale={locale} fallback={run.state === "error"} />)}
