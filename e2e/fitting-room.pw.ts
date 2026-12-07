@@ -113,6 +113,33 @@ test("the comparison explains when a sample image fails to load", async ({ page 
   await expect(page.getByRole("link", { name: "Download sample result" })).toBeVisible();
 });
 
+test.describe("mobile comparison gestures", () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test("allows pinch zoom without breaking horizontal touch drag", async ({ page }) => {
+    await page.goto("/en/fitting-room?product=brick-blazer");
+    await page.getByRole("checkbox", { name: /I agree/ }).check();
+    await page.getByRole("button", { name: "Use sample model" }).click();
+    await page.getByRole("button", { name: "Start mock try-on" }).click();
+
+    const slider = page.getByRole("slider", { name: "Reveal sample result" });
+    await expect(slider).toHaveCSS("touch-action", "pan-y pinch-zoom");
+    const handle = page.locator(".fitting-handle");
+    await handle.scrollIntoViewIfNeeded();
+    const knob = await handle.boundingBox();
+    if (!knob) throw new Error("Comparison handle must be visible");
+    const x = Math.round(knob.x + knob.width / 2);
+    const y = Math.round(knob.y + knob.height / 2);
+    const touch = await page.context().newCDPSession(page);
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let offset = 15; offset <= 75; offset += 15) {
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x - offset, y }] });
+    }
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect(slider).toHaveValue(/^(2[0-9]|3[0-9])$/);
+  });
+});
+
 test("a personal upload only sends its hash and is cleared when consent is withdrawn", async ({ page }) => {
   await page.goto("/en/fitting-room?product=brick-blazer");
   const consent = page.getByRole("checkbox", { name: /I agree/ });
