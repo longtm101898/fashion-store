@@ -26,8 +26,9 @@ function Step({ number, title, children }: { number: string; title: string; chil
   </section>;
 }
 
-function Portrait({ src, alt }: { src: string; alt: string }) {
-  return <Image src={src} alt={alt} width={720} height={1080} unoptimized />;
+function Portrait({ src, alt, thumbnail }: { src: string; alt: string; thumbnail?: boolean }) {
+  return <Image src={src} alt={alt} width={720} height={1080} unoptimized={src.startsWith("blob:")}
+    sizes={thumbnail ? "40px" : "(max-width: 740px) calc(100vw - 4rem), (max-width: 1400px) 40vw, 520px"} />;
 }
 
 function Comparison({ before, beforeAlt, after, copy }: { before: string; beforeAlt: string; after: string; copy: FittingCopy }) {
@@ -218,7 +219,7 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
           {checking && <p role="status">{copy.photoBusy}</p>}
           {photoMessage && <p role={photoMessage === "removed" ? "status" : "alert"} className={photoMessage === "removed" ? undefined : "field-error"}>{copy[photoMessage]}</p>}
           {photo && <div className="fitting-photo-token">
-            <Portrait src={photo.src} alt={personal ? copy.localPhoto : copy.modelPhoto} />
+            <Portrait src={photo.src} alt={personal ? copy.localPhoto : copy.modelPhoto} thumbnail />
             <span>{personal ? copy.localPhoto : copy.modelPhoto}</span>
             <button type="button" className="button button-outline" onClick={() => {
               clearPhoto();

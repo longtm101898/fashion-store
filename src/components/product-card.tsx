@@ -5,17 +5,17 @@ import { getCommerceCopy } from "@/lib/commerce-copy";
 import type { Locale } from "@/lib/store";
 import { Price } from "./currency";
 
-export function ProductCard({ product, locale, onQuickView }: {
-  product: Product; locale: Locale; onQuickView?: (product: Product) => void;
+export function ProductCard({ product, locale, heading: Heading = "h3", onQuickView }: {
+  product: Product; locale: Locale; heading?: "h2" | "h3"; onQuickView?: (product: Product) => void;
 }) {
   const copy = getCommerceCopy(locale);
   const name = product.name[locale];
   return (
     <article className="product-card">
       <Link className="product-link" href={`/${locale}/shop/${product.id}`}>
-        <Image src={productImage(product.id)} alt="" width={480} height={640} />
+        <div className="product-art"><Image src={productImage(product.id)} alt="" width={480} height={640} /></div>
         <div className="product-caption">
-          <h3>{name}</h3>
+          <Heading>{name}</Heading>
           <Price amounts={product.price} />
           <p>{product.color[locale]}</p>
         </div>

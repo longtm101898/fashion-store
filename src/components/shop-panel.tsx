@@ -101,7 +101,7 @@ export function ShopPanel({ locale, initialQuery, initialCategory }: { locale: L
             <p role="status">{products.length} {dictionary.products}</p>
             <label className="control-label">{copy.sort}<select value={sort} onChange={(event) => setSort(sortOptions.find((option) => option === event.currentTarget.value) ?? "featured")}>{sortOptions.map((option) => <option key={option} value={option}>{copy[option]}</option>)}</select></label>
           </div>
-          {products.length ? <div className="product-grid shop-grid">{products.map((product) => <ProductCard key={product.id} product={product} locale={locale} onQuickView={setSelected} />)}</div> : !invalidRange && <p className="empty-results">{copy.noResults}</p>}
+          {products.length ? <div className="product-grid shop-grid">{products.map((product) => <ProductCard key={product.id} product={product} locale={locale} heading="h2" onQuickView={setSelected} />)}</div> : !invalidRange && <p className="empty-results">{copy.noResults}</p>}
         </section>
       </div>
       <QuickView product={selected} locale={locale} onClose={() => setSelected(null)} />

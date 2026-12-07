@@ -2,14 +2,17 @@ import { notFound } from "next/navigation";
 import { FittingRoom } from "@/components/fitting-room";
 import { getProduct } from "@/lib/catalog";
 import { getFittingCopy } from "@/lib/fitting-copy";
+import { storefrontMetadata } from "@/lib/seo";
 import { isLocale } from "@/lib/store";
+import { fittingPath } from "@/lib/try-on";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ product?: string | string[] }> };
 
 export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  return { title: `${getFittingCopy(locale).title} — ltm` };
+  const copy = getFittingCopy(locale);
+  return storefrontMetadata(locale, fittingPath, `${copy.title} — ltm`, copy.intro);
 }
 
 export default async function FittingPage({ params, searchParams }: Props) {

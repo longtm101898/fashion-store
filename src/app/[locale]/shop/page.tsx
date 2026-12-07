@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ShopPanel } from "@/components/shop-panel";
 import { getCommerceCopy } from "@/lib/commerce-copy";
+import { storefrontMetadata } from "@/lib/seo";
 import { readCategory } from "@/lib/shop";
 import { isLocale } from "@/lib/store";
 
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const copy = getCommerceCopy(locale);
-  return { title: `${copy.shopHeading} — ltm`, description: copy.shopDescription };
+  return storefrontMetadata(locale, "/shop", `${copy.shopHeading} — ltm`, copy.shopDescription);
 }
 
 export default async function ShopPage({ params, searchParams }: Props) {

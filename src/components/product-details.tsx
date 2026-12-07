@@ -85,7 +85,7 @@ export function ProductDetails({ product, locale }: { product: Product; locale: 
     <div className="pdp-layout">
       <section className="gallery" aria-label={copy.productView}>
         <figure className={`gallery-frame gallery-${view}`}>
-          <Image src={image} alt={`${name} · ${color.name[locale]} · ${copy[view]}`} width={480} height={640} preload={view === "front" && selectedColor === 0} />
+          <Image src={image} alt={`${name} · ${color.name[locale]} · ${copy[view]}`} width={480} height={640} loading="eager" fetchPriority="high" />
           <figcaption className="eyebrow">FIG. 0{views.indexOf(view) + 1} / {copy[view]}</figcaption>
         </figure>
         <div className="gallery-options">

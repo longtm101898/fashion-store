@@ -8,7 +8,7 @@ type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  return { title: `${getCheckoutCopy(locale).checkout} — ltm` };
+  return { title: `${getCheckoutCopy(locale).checkout} — ltm`, robots: { index: false } };
 }
 
 export default async function CheckoutPage({ params }: Props) {

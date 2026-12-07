@@ -4,10 +4,20 @@ import { notFound } from "next/navigation";
 import { ProductCard } from "@/components/product-card";
 import { catalog, tryOnCategories } from "@/lib/catalog";
 import { getDictionary } from "@/lib/dictionary";
+import { storefrontMetadata } from "@/lib/seo";
 import { isLocale } from "@/lib/store";
 import { fittingPath } from "@/lib/try-on";
 
-export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
+type Props = { params: Promise<{ locale: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  const { title, description } = getDictionary(locale);
+  return storefrontMetadata(locale, "", title, description);
+}
+
+export default async function Home({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const m = getDictionary(locale);
@@ -27,7 +37,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           </div>
         </div>
         <figure className="hero-art">
-          <Image src="/garments/campaign.svg" alt={m.heroImage} fill sizes="(max-width: 740px) 100vw, 52vw" preload />
+          <Image src="/garments/campaign.svg" alt={m.heroImage} fill loading="eager" fetchPriority="high" />
           <figcaption className="eyebrow">{m.imageNote}</figcaption>
         </figure>
       </section>
