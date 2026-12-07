@@ -5,6 +5,7 @@ import { ProductCard } from "@/components/product-card";
 import { catalog, tryOnCategories } from "@/lib/catalog";
 import { getDictionary } from "@/lib/dictionary";
 import { isLocale } from "@/lib/store";
+import { fittingPath } from "@/lib/try-on";
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -21,7 +22,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
             <p className="hero-description">{m.heroDescription}</p>
             <div className="hero-actions">
               <a className="button button-primary" href="#new">{m.heroPrimary} <span aria-hidden="true">↗</span></a>
-              <a className="button button-outline" href="#fitting">{m.heroSecondary}</a>
+              <Link className="button button-outline" href={`/${locale}${fittingPath}`}>{m.heroSecondary}</Link>
             </div>
           </div>
         </div>
@@ -58,7 +59,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         </article>
         <article className="feature fitting" id="fitting">
           <p className="eyebrow accent">{m.fittingLabel}</p><h2>{m.fittingTitle}</h2><p>{m.fittingText}</p>
-          <p className="eyebrow status-label">{m.demo}</p>
+          <Link className="editorial-link" href={`/${locale}${fittingPath}`}>{m.heroSecondary} <span aria-hidden="true">↗</span></Link>
         </article>
       </section>
     </main>

@@ -2,6 +2,7 @@
 @import "./fonts.css";
 @import "./commerce.css";
 @import "./order.css";
+@import "./fitting.css";
 
 @theme static {
   --color-paper: #f7f3eb;
@@ -119,7 +120,6 @@ button, summary { cursor: pointer; }
 .feature .editorial-link:focus-visible { outline-color: var(--color-chalk); }
 .lookbook { background: var(--color-ink); color: var(--color-paper); }
 .fitting { background: var(--color-sand); color: var(--color-ink); }
-.status-label { display: inline-block; margin-top: 1.35rem; padding: .4rem .6rem; border: 1px solid var(--color-stone); border-radius: 999px; }
 
 .site-footer { background: var(--color-ink); color: var(--color-paper); padding-block: clamp(1.8rem, 3.5vw, 3.2rem) 1rem; }
 .site-footer :focus-visible { outline-color: var(--color-paper); }
