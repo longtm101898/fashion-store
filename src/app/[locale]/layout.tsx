@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { CurrencyProvider } from "@/components/currency";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getDictionary } from "@/lib/dictionary";
+import { siteOrigin } from "@/lib/seo";
 import { isLocale, locales } from "@/lib/store";
 import "../globals.css";
 
@@ -15,12 +15,7 @@ export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
 
-export async function generateMetadata({ params }: { params: LocaleParams }): Promise<Metadata> {
-  const { locale } = await params;
-  if (!isLocale(locale)) notFound();
-  const { title, description } = getDictionary(locale);
-  return { title, description };
-}
+export const metadata = { metadataBase: siteOrigin ? new URL(siteOrigin) : undefined };
 
 export default async function LocaleLayout({ children, params }: { children: ReactNode; params: LocaleParams }) {
   const { locale } = await params;

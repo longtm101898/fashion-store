@@ -6,6 +6,7 @@ import { ProductDetails } from "@/components/product-details";
 import { catalog, getProduct, relatedProducts } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
 import { getDictionary } from "@/lib/dictionary";
+import { productDescription, productStructuredData, storefrontMetadata } from "@/lib/seo";
 import { isLocale } from "@/lib/store";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, id } = await params;
   const product = getProduct(id);
   if (!isLocale(locale) || !product) notFound();
-  return { title: `${product.name[locale]} — ltm`, description: getCommerceCopy(locale).sampleProduct };
+  return storefrontMetadata(locale, `/shop/${id}`, `${product.name[locale]} — ltm`, productDescription(product, locale));
 }
 
 export default async function ProductPage({ params }: Props) {
@@ -28,9 +29,11 @@ export default async function ProductPage({ params }: Props) {
   if (!isLocale(locale) || !product) notFound();
   const copy = getCommerceCopy(locale);
   const dictionary = getDictionary(locale);
+  const structuredData = productStructuredData(product, locale);
 
   return (
     <main className="commerce-page product-page section-shell" id="content" tabIndex={-1}>
+      {structuredData && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />}
       <nav className="breadcrumbs" aria-label={dictionary.menu}>
         <Link href={`/${locale}`}>{dictionary.home}</Link><span aria-hidden="true">/</span>
         <Link href={`/${locale}/shop`}>{dictionary.shop}</Link><span aria-hidden="true">/</span>

@@ -22,6 +22,8 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
+SEO URLs use `SITE_URL` at build time. Set it to the public origin or hostname (which defaults to HTTPS). If unset or blank, the build uses Netlify’s `URL` when available, otherwise `http://127.0.0.1:3029` for local preview. An invalid value produces a build warning and omits metadata that needs a public origin. The sitemap only lists storefront pages; cart, checkout and confirmation are marked `noindex`.
+
 ## Preview scope
 
 - Home and a filterable 24-piece catalog at `/vi/shop` and `/en/shop`. Search opens the localized Shop results.
