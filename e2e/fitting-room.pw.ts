@@ -87,3 +87,33 @@ test("a personal upload only sends its hash and is cleared when consent is withd
   await expect(page.locator(".fitting-photo-token")).toHaveCount(0);
   await expect(upload).toBeDisabled();
 });
+
+test("replacement validation and a running try-on cannot overlap", async ({ page }) => {
+  await page.goto("/en/fitting-room?product=brick-blazer");
+  await page.getByRole("checkbox", { name: /I agree/ }).check();
+  const sample = page.getByRole("button", { name: "Use sample model" });
+  await sample.click();
+  const start = page.getByRole("button", { name: "Start mock try-on" });
+  await expect(start).toBeEnabled();
+  await page.evaluate(() => {
+    const decode = window.createImageBitmap;
+    window.createImageBitmap = (source) => new Promise((resolve) => {
+      window.addEventListener("continue-photo-validation", () => resolve(decode(source)), { once: true });
+    });
+  });
+  const upload = page.getByLabel("Upload photo", { exact: true });
+  await upload.setInputFiles("public/fitting-room/model-before.webp");
+  await expect(page.getByText("Checking your photo…")).toBeVisible();
+  await expect(start).toBeDisabled();
+  await page.evaluate(() => window.dispatchEvent(new Event("continue-photo-validation")));
+  await expect(page.locator(".fitting-photo-token img")).toHaveAttribute("src", /^blob:/);
+
+  const submitted = page.waitForRequest((request) => request.url().endsWith("/api/try-on") && request.method() === "POST");
+  await start.click();
+  expect((await submitted).postDataJSON().photo).toEqual({ hash: expect.stringMatching(/^[a-f0-9]{64}$/) });
+  await expect(sample).toBeDisabled();
+  await expect(upload).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Open camera" })).toBeDisabled();
+  await expect(page.getByRole("slider", { name: "Reveal sample result" })).toBeVisible({ timeout: 10000 });
+  await expect(upload).toBeEnabled();
+});

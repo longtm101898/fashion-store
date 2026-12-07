@@ -21,7 +21,7 @@ const en = {
   fallback: "Sample preview and size help", fallbackHint: "This is a sample model, not your photo. Use the size guide for an estimate.",
   failed: "We couldn’t complete the mock try-on. You can try again.",
   timeout: "The result didn’t arrive within 60 seconds. You can try again.",
-  rate: "You’ve reached the limit of five tries for this session today. Use the sample and size guide below.",
+  rate: "The daily try-on limit for this session or store has been reached. Use the sample and size guide below.",
   ready: "Your mock comparison is ready.",
 };
 
@@ -46,7 +46,7 @@ const vi: typeof en = {
   fallback: "Ảnh mẫu và gợi ý kích cỡ", fallbackHint: "Đây là ảnh người mẫu, không phải ảnh của bạn. Bạn có thể dùng hướng dẫn để ước tính kích cỡ.",
   failed: "Chưa thể hoàn tất lượt thử giả lập. Bạn có thể thử lại.",
   timeout: "Không nhận được kết quả sau 60 giây. Bạn có thể thử lại.",
-  rate: "Phiên này đã hết năm lượt thử hôm nay. Bạn vẫn có thể xem ảnh mẫu và hướng dẫn kích cỡ.",
+  rate: "Phiên này hoặc cửa hàng đã hết lượt thử hôm nay. Bạn vẫn có thể xem ảnh mẫu và hướng dẫn kích cỡ.",
   ready: "Đã có kết quả so sánh giả lập.",
 };
 
