@@ -156,6 +156,19 @@ describe("garment warp", () => {
     },
   );
 
+  it("keeps a scaled-down top anchored to the visible shoulders when the hips are off-crop", () => {
+    const crop = { ...bounds, y: bounds.y + 650 };
+    const pose = poseForGarment(poseFromLandmarks(standing(), crop)!, "tops")!;
+    const placement = defaultPlacement("tops");
+    const art = { width: 200, height: 300 };
+    const full = garmentMesh(pose, "blazer", art, placement, placement);
+    const half = garmentMesh(pose, "blazer", art, { ...placement, scale: 50 }, placement);
+    const shoulderY = (pose.shoulders[0].y + pose.shoulders[1].y) / 2;
+    expect((pose.hips[0].y + pose.hips[1].y) / 2).toBeGreaterThan(frame.height);
+    expect(half[0].target[0].y).toBeCloseTo((shoulderY + full[0].target[0].y) / 2);
+    expect(half[0].target[0].y).toBeLessThan(frame.height);
+  });
+
   it("keeps the cuffs close to staggered ankles below a wide stance", () => {
     const pose = poseFromLandmarks(standing(), bounds)!;
     pose.knees = [{ x: 90, y: 760 }, { x: 490, y: 760 }];

@@ -162,7 +162,9 @@ export function garmentMesh(pose: Pose, shape: GarmentShape, art: { width: numbe
   const guide = shape === "trousers" || shape === "skirt"
     ? lowerRows(pose, shape === "trousers") : torsoRows(pose, shape);
   const rows = normalizeRows(guide);
-  const pivot = middle(pose.hips);
+  const hip = middle(pose.hips);
+  const top = shape === "blazer" || shape === "shirt" || shape === "tee";
+  const pivot = top && !inFrame(hip) ? middle(pose.shoulders) : hip;
   const move = (point: Point) => add(mix(pivot, point, placement.scale / 100), {
     x: (placement.x - defaults.x) * frame.width / 100, y: (placement.y - defaults.y) * frame.height / 100,
   });
