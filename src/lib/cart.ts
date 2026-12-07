@@ -14,6 +14,7 @@ type CartState = {
   remove: (key: string) => void;
   clear: () => void;
 };
+const cartStorageKey = "ltm.cart";
 
 export const useCart = create<CartState>()(persist(
   (set) => ({
@@ -22,6 +23,7 @@ export const useCart = create<CartState>()(persist(
     setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
     add: (variant) => {
       if (!resolveVariant(variant)) return false;
+      void useCart.persist?.rehydrate();
       set(({ lines }) => {
         const key = cartLineKey(variant);
         return {
@@ -35,22 +37,39 @@ export const useCart = create<CartState>()(persist(
     },
     setQuantity: (key, quantity) => {
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > maxQuantity) return;
+      void useCart.persist?.rehydrate();
       set(({ lines }) => ({ lines: lines.map((line) => cartLineKey(line) === key ? { ...line, quantity } : line) }));
     },
-    remove: (key) => set(({ lines }) => ({ lines: lines.filter((line) => cartLineKey(line) !== key) })),
+    remove: (key) => {
+      void useCart.persist?.rehydrate();
+      set(({ lines }) => ({ lines: lines.filter((line) => cartLineKey(line) !== key) }));
+    },
     clear: () => set({ lines: [], drawerOpen: false }),
   }),
   {
-    name: "ltm.cart",
+    name: cartStorageKey,
     storage: createJSONStorage(() => localStorage),
     partialize: ({ lines }) => ({ lines }),
+    merge: (persisted, current) => ({
+      ...current,
+      lines: (persisted as Pick<CartState, "lines"> | undefined)?.lines ?? [],
+    }),
     skipHydration: true,
   },
 ));
-
 const subscribe = (notify: () => void) => useCart.persist?.onFinishHydration(notify) ?? (() => {});
 const isReady = () => useCart.persist?.hasHydrated() ?? true;
 
 export function useCartReady() {
   return useSyncExternalStore(subscribe, isReady, () => false);
+}
+export function syncCartAcrossTabs() {
+  function onStorage(event: StorageEvent) {
+    if (event.storageArea === window.localStorage && (event.key === cartStorageKey || event.key === null)) {
+      void useCart.persist?.rehydrate();
+    }
+  }
+  window.addEventListener("storage", onStorage);
+  if (!useCart.persist?.hasHydrated()) void useCart.persist?.rehydrate();
+  return () => window.removeEventListener("storage", onStorage);
 }

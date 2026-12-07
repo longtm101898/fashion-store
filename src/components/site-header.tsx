@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { useCart } from "@/lib/cart";
+import { syncCartAcrossTabs, useCart } from "@/lib/cart";
 import { productImage, searchCatalog } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
 import { getDictionary } from "@/lib/dictionary";
@@ -60,11 +60,14 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   const items = panel === "search" ? searchCatalog(query, locale).slice(0, 5) : [];
 
   useEffect(() => {
-    if (!useCart.persist?.hasHydrated()) void useCart.persist?.rehydrate();
+    const stopCartSync = syncCartAcrossTabs();
     const update = () => setScrolled(window.scrollY > 12);
     update();
     window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
+    return () => {
+      stopCartSync();
+      window.removeEventListener("scroll", update);
+    };
   }, []);
 
   useEffect(() => {
