@@ -1,22 +1,10 @@
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Price } from "@/components/currency";
-import { catalog, productImage, tryOnCategories, type Product } from "@/lib/catalog";
+import { ProductCard } from "@/components/product-card";
+import { catalog, tryOnCategories } from "@/lib/catalog";
 import { getDictionary } from "@/lib/dictionary";
-import { isLocale, type Locale } from "@/lib/store";
-
-function ProductCard({ product, locale }: { product: Product; locale: Locale }) {
-  return (
-    <article className="product-card">
-      <Image src={productImage(product.id)} alt="" width={480} height={640} />
-      <div className="product-caption">
-        <h3>{product.name[locale]}</h3>
-        <Price amounts={product.price} />
-        <p>{product.color[locale]}</p>
-      </div>
-    </article>
-  );
-}
+import { isLocale } from "@/lib/store";
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
@@ -46,7 +34,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       <section className="section-shell section-block" id="new" aria-labelledby="new-title">
         <div className="section-heading">
           <div><p className="eyebrow accent">{m.arrivalLabel}</p><h2 id="new-title">{m.arrivalTitle}</h2><p>{m.arrivalSubtitle}</p></div>
-          <a className="editorial-link" href="#shop">{m.viewCatalog} <span aria-hidden="true">↗</span></a>
+          <Link className="editorial-link" href={`/${locale}/shop`}>{m.viewCatalog} <span aria-hidden="true">↗</span></Link>
         </div>
         <div className="product-grid">{catalog.slice(0, 4).map((product) => <ProductCard key={product.id} product={product} locale={locale} />)}</div>
       </section>
@@ -57,13 +45,9 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
           <div className="category-grid">
             {tryOnCategories.map((category, index) => {
               const products = catalog.filter((product) => product.tryOnCategory === category);
-              return <article className="category" key={category}><span className="eyebrow accent">0{index + 1}</span><h3>{m[category]}</h3><p>{products.length} {m.products}</p></article>;
+              return <Link className="category category-link" key={category} href={`/${locale}/shop?category=${category}`}><span className="eyebrow accent">0{index + 1}</span><h3>{m[category]}</h3><p>{products.length} {m.products}</p></Link>;
             })}
           </div>
-          <details className="catalog-preview">
-            <summary>{m.preview} <span aria-hidden="true">({catalog.length})</span></summary>
-            <div className="product-grid">{catalog.map((product) => <ProductCard key={product.id} product={product} locale={locale} />)}</div>
-          </details>
         </div>
       </section>
 

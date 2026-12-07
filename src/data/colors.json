@@ -1,0 +1,6 @@
+{
+  "ink": { "name": { "vi": "Đen mực", "en": "Ink" }, "tone": "#383537" },
+  "oat": { "name": { "vi": "Yến mạch", "en": "Oat" }, "tone": "#C8B495" },
+  "warm-stone": { "name": { "vi": "Đá ấm", "en": "Warm stone" }, "tone": "#8C7A6E" },
+  "muted-moss": { "name": { "vi": "Rêu nhạt", "en": "Muted moss" }, "tone": "#7F846E" }
+}

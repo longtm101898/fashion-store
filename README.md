@@ -22,6 +22,7 @@ npm run build
 
 ## Preview scope
 
-- Home, navigation, search over sample products, and a 24-piece catalog in `src/data/catalog.json`.
+- Home and a filterable 24-piece catalog at `/vi/shop` and `/en/shop`. Search opens the localized Shop results.
+- Product detail pages have a gallery, color and size choices, and an approximate height/weight size suggestion. Measurements stay on the page and are never sent or saved.
+- The Zustand cart stores selected variants in this browser. Checkout, newsletter signup and the simulated fitting flow are not implemented yet. No photo upload or external services are used.
 - Garment SVGs are original placeholders. Regenerate with `node scripts/generate-garments.mjs`. The bundled Newsreader and Be Vietnam Pro fonts are covered by `public/fonts/OFL.txt`.
-- Product detail, cart/checkout, newsletter signup and the simulated fitting flow are not implemented yet. No photo upload or external services are used.

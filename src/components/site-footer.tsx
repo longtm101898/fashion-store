@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getDictionary } from "@/lib/dictionary";
 import type { Locale } from "@/lib/store";
 
@@ -15,9 +16,10 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           </div>
           <nav aria-label={messages.explore}>
             <span className="eyebrow">{messages.explore}</span>
-            <a href="#new">{messages.arrival}</a>
-            <a href="#fitting">{messages.fitting}</a>
-            <a href="#lookbook">{messages.lookbook}</a>
+            <Link href={`/${locale}#new`}>{messages.arrival}</Link>
+            <Link href={`/${locale}/shop`}>{messages.shop}</Link>
+            <Link href={`/${locale}#fitting`}>{messages.fitting}</Link>
+            <Link href={`/${locale}#lookbook`}>{messages.lookbook}</Link>
           </nav>
           <div className="footer-support">
             <span className="eyebrow">{messages.help}</span>

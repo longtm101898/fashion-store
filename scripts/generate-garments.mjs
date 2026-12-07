@@ -65,7 +65,11 @@ ${campaign ? '  <path d="M107 561V317a253 253 0 1 1 506 0v244Z" fill="none" stro
 }
 
 const products = JSON.parse(await readFile(new URL("../src/data/catalog.json", import.meta.url), "utf8"));
+const colors = JSON.parse(await readFile(new URL("../src/data/colors.json", import.meta.url), "utf8"));
 const folder = new URL("../public/garments/", import.meta.url);
 await mkdir(folder, { recursive: true });
-await Promise.all(products.map((product) => writeFile(new URL(`${product.id}.svg`, folder), render(product))));
+await Promise.all(products.flatMap((product) => [
+  writeFile(new URL(`${product.id}.svg`, folder), render(product)),
+  writeFile(new URL(`${product.id}-alt.svg`, folder), render({ ...product, tone: colors[product.altColor].tone })),
+]));
 await writeFile(new URL("campaign.svg", folder), render(products[0], true));
