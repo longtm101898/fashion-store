@@ -48,7 +48,7 @@
 .fitting-split img { width: 100%; height: 100%; object-fit: cover; object-position: center 38%; }
 .fitting-before, .fitting-after { position: absolute; inset: 0; }
 .fitting-after { clip-path: inset(0 0 0 var(--split)); }
-.fitting-frame-status { position: absolute; inset: 0; display: grid; place-content: center; padding: 2rem; text-align: center; }
+.fitting-frame-status { margin-bottom: .45rem; }
 .fitting-range { appearance: none; position: absolute; z-index: 1; inset: 0 auto 0 calc(var(--handle-size) / -2); width: calc(100% + var(--handle-size)); height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y pinch-zoom; }
 .fitting-range::-webkit-slider-thumb { appearance: none; width: var(--handle-size); height: var(--handle-size); }
 .fitting-range::-moz-range-thumb { width: var(--handle-size); height: var(--handle-size); border: 0; }

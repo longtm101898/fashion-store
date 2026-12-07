@@ -74,15 +74,26 @@ test("the comparison waits for both images and can be dragged or adjusted with t
   await page.getByRole("button", { name: "Start mock try-on" }).click();
   const slider = page.getByRole("slider", { name: "Reveal sample result" });
   const after = page.locator(".fitting-after");
+  const status = page.locator(".fitting-comparison").getByRole("status");
   try {
     await expect(page.getByText("Loading both sample images…")).toBeVisible();
+    await expect(status).toHaveAttribute("aria-live", "polite");
     await expect(after).toBeHidden();
     await expect(slider).toHaveCount(0);
+    await expect(page.locator(".fitting-result-status")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(status).toBeFocused();
   } finally {
     release();
   }
 
   await expect(slider).toBeVisible();
+  await expect(status).toHaveText("Comparison ready.");
+  await expect(status).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(slider).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Download sample result" })).toBeFocused();
   await expect(after).toHaveCSS("clip-path", "inset(0px 0px 0px 50%)");
   await slider.focus();
   await page.keyboard.press("Home");
@@ -109,6 +120,10 @@ test("the comparison explains when a sample image fails to load", async ({ page 
   await page.getByRole("button", { name: "Use sample model" }).click();
   await page.getByRole("button", { name: "Start mock try-on" }).click();
   await expect(page.getByText(/Couldn’t load both sample images/)).toBeVisible();
+  const status = page.locator(".fitting-comparison").getByRole("status");
+  await expect(status).toHaveText(/Couldn’t load both sample images/);
+  await expect(status).toHaveAttribute("aria-live", "polite");
+  await expect(status).toHaveAttribute("tabindex", "0");
   await expect(page.getByRole("slider")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Download sample result" })).toBeVisible();
 });

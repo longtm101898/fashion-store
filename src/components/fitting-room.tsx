@@ -39,6 +39,9 @@ function Comparison({ after, copy }: { after: string; copy: FittingCopy }) {
   const ready = frames.before && frames.after && !failed;
   const markLoaded = (frame: keyof typeof frames) => setFrames((loaded) => ({ ...loaded, [frame]: true }));
   return <div className="fitting-comparison">
+    <p className="fitting-note fitting-frame-status" role="status" aria-live="polite" tabIndex={ready ? -1 : 0}>
+      {failed ? copy.frameError : ready ? copy.frameReady : copy.frameLoading}
+    </p>
     <div className="fitting-comparison-labels" aria-hidden="true">
       <span>{copy.before}</span><span>{copy.afterLabel}</span>
     </div>
@@ -47,14 +50,14 @@ function Comparison({ after, copy }: { after: string; copy: FittingCopy }) {
         <div className="fitting-before"><Portrait src={sampleModel.before} alt={`${copy.before} · ${copy.modelPhoto}`} onLoad={() => markLoaded("before")} onError={() => setFailed(true)} /></div>
         <div className="fitting-after"><Portrait src={after} alt={copy.after} onLoad={() => markLoaded("after")} onError={() => setFailed(true)} /></div>
       </div>
-      {ready ? <>
+      {ready && <>
         <input className="fitting-range" type="range" min={0} max={100} value={position}
           aria-label={copy.slider} aria-valuetext={`${copy.afterLabel}: ${100 - position}%`} aria-describedby="fitting-range-hint"
           onChange={(event) => setPosition(Number(event.currentTarget.value))} />
         <span className="fitting-divider" aria-hidden="true">
           <span className="fitting-handle"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m9 8-4 4 4 4m6-8 4 4-4 4" /></svg></span>
         </span>
-      </> : <p role="status" className="fitting-frame-status">{failed ? copy.frameError : copy.frameLoading}</p>}
+      </>}
     </div>
     {ready && <p id="fitting-range-hint" className="fitting-note">{copy.resultHint}</p>}
   </div>;
