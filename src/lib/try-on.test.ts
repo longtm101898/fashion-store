@@ -8,20 +8,26 @@ describe("mock fitting jobs", () => {
   it("starts pending, completes for its own session, and expires", async () => {
     let time = 0;
     const now = () => time;
-    const jobs = createTryOnJobs(mockTryOnProvider(now), now, () => "job-1");
+    let id = 0;
+    const jobs = createTryOnJobs(mockTryOnProvider(now), now, () => `job-${++id}`);
     expect(await jobs.start("session-1", request)).toEqual({ jobId: "job-1" });
     expect(await jobs.status("session-1", "job-1")).toEqual({ status: "pending" });
     expect(await jobs.status("session-2", "job-1")).toBeNull();
     time = 2500;
     expect(await jobs.status("session-1", "job-1")).toEqual({ status: "complete", imageUrl: sampleModel.after });
+    expect(await jobs.status("session-1", "job-1")).toBeNull();
+    expect(await jobs.start("session-1", request)).toEqual({ jobId: "job-2" });
     time = 600000;
     expect(await jobs.status("session-1", "job-1")).toBeNull();
+    time += 2500;
+    expect(await jobs.status("session-1", "job-2")).toBeNull();
   });
 
   it("reports a provider status failure without exposing provider details", async () => {
     const jobs = createTryOnJobs({ submit: async () => "task", status: async () => { throw new Error("provider failure"); } }, () => 0, () => "job");
     expect(await jobs.start("session", request)).toEqual({ jobId: "job" });
     expect(await jobs.status("session", "job")).toEqual({ status: "failed" });
+    expect(await jobs.status("session", "job")).toBeNull();
   });
 
   it("allows five jobs per session and UTC day, even for concurrent starts", async () => {
