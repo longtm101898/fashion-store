@@ -1,23 +1,24 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useCart } from "@/lib/cart";
 import { catalog, getProduct, productColors, productImage, tryOnCategories, type Product, type Size, type TryOnCategory } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
 import { getDictionary } from "@/lib/dictionary";
 import { getFittingCopy } from "@/lib/fitting-copy";
+import { selectPiece, type GarmentChoice, type Outfit } from "@/lib/fitting-overlay";
+import { preparePreview, type Preview } from "@/lib/fitting-overlay-client";
 import type { Locale } from "@/lib/store";
-import { photoTypes, sampleModel, type PhotoReference } from "@/lib/try-on";
-import { hashPhoto, runTryOn, validatePhoto } from "@/lib/try-on-client";
+import { photoTypes, sampleModel } from "@/lib/try-on";
+import { validatePhoto } from "@/lib/try-on-client";
 import { Price } from "./currency";
 import { FittingCamera } from "./fitting-camera";
+import { Comparison } from "./fitting-comparison";
 import { SizeGuide } from "./product-details";
 
-type Photo = { reference: PhotoReference; src: string };
-type Run = { state: "idle" | "pending" } | { state: "error"; reason: "failed" | "timeout" | "rate" } | { state: "done"; imageUrl: string };
-type FittingCopy = ReturnType<typeof getFittingCopy>;
-type Outfit = Partial<Record<TryOnCategory, string>>;
+type Photo = { personal: boolean; src: string };
+type Run = { state: "idle" | "pending" | "error" } | { state: "done"; preview: Preview };
 
 function Step({ number, title, children }: { number: string; title: string; children: ReactNode }) {
   return <section className="fitting-step" aria-labelledby={`fitting-step-${number}`}>
@@ -26,54 +27,23 @@ function Step({ number, title, children }: { number: string; title: string; chil
   </section>;
 }
 
-function Portrait({ src, alt, thumbnail, onLoad, onError }: { src: string; alt: string; thumbnail?: boolean; onLoad?: () => void; onError?: () => void }) {
+function Portrait({ src, alt, thumbnail }: { src: string; alt: string; thumbnail?: boolean }) {
   return <Image src={src} alt={alt} width={720} height={1080} unoptimized={src.startsWith("blob:")}
-    sizes={thumbnail ? "40px" : "(max-width: 740px) calc(100vw - 4rem), (max-width: 1400px) 40vw, 520px"}
-    loading={onLoad ? "eager" : undefined} onLoad={onLoad} onError={onError} />;
+    sizes={thumbnail ? "40px" : "(max-width: 740px) calc(100vw - 4rem), (max-width: 1400px) 40vw, 520px"} />;
 }
 
-function Comparison({ after, copy }: { after: string; copy: FittingCopy }) {
-  const [position, setPosition] = useState(50);
-  const [frames, setFrames] = useState({ before: false, after: false });
-  const [failed, setFailed] = useState(false);
-  const ready = frames.before && frames.after && !failed;
-  const markLoaded = (frame: keyof typeof frames) => setFrames((loaded) => ({ ...loaded, [frame]: true }));
-  return <div className="fitting-comparison">
-    <p className="fitting-note fitting-frame-status" role="status" aria-live="polite" tabIndex={ready ? -1 : 0}>
-      {failed ? copy.frameError : ready ? copy.frameReady : copy.frameLoading}
-    </p>
-    <div className="fitting-comparison-labels" aria-hidden="true">
-      <span>{copy.before}</span><span>{copy.afterLabel}</span>
-    </div>
-    <div className="fitting-split" style={{ "--split": `${position}%` } as CSSProperties}>
-      <div className="fitting-frames" hidden={!ready}>
-        <div className="fitting-before"><Portrait src={sampleModel.before} alt={`${copy.before} · ${copy.modelPhoto}`} onLoad={() => markLoaded("before")} onError={() => setFailed(true)} /></div>
-        <div className="fitting-after"><Portrait src={after} alt={copy.after} onLoad={() => markLoaded("after")} onError={() => setFailed(true)} /></div>
-      </div>
-      {ready && <>
-        <input className="fitting-range" type="range" min={0} max={100} value={position}
-          aria-label={copy.slider} aria-valuetext={`${copy.afterLabel}: ${100 - position}%`} aria-describedby="fitting-range-hint"
-          onChange={(event) => setPosition(Number(event.currentTarget.value))} />
-        <span className="fitting-divider" aria-hidden="true">
-          <span className="fitting-handle"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m9 8-4 4 4 4m6-8 4 4-4 4" /></svg></span>
-        </span>
-      </>}
-    </div>
-    {ready && <p id="fitting-range-hint" className="fitting-note">{copy.resultHint}</p>}
-  </div>;
-}
-
-function OutfitItem({ product, locale, fallback }: { product: Product; locale: Locale; fallback?: boolean }) {
+function OutfitItem({ product, locale, alternate, fallback }: { product: Product; locale: Locale; alternate: boolean; fallback?: boolean }) {
   const [size, setSize] = useState<Size | "">("");
   const add = useCart((state) => state.add);
   const copy = getFittingCopy(locale);
   const commerce = getCommerceCopy(locale);
   const name = product.name[locale];
+  const color = productColors(product)[Number(alternate)];
   const sizeHint = useId();
   return <li className="fitting-item">
     <div className="fitting-item-intro">
-      <Image src={productImage(product.id)} width={54} height={72} alt="" />
-      <div><h3>{name}</h3><Price amounts={product.price} /></div>
+      <Image src={productImage(product.id, alternate)} width={54} height={72} alt="" />
+      <div><h3>{name}</h3><p className="fitting-note">{color.name[locale]}</p><Price amounts={product.price} /></div>
     </div>
     <div className="fitting-item-actions">
       <label className="fitting-field">{copy.selectSize}<span className="sr-only">: {name}</span>
@@ -83,7 +53,7 @@ function OutfitItem({ product, locale, fallback }: { product: Product; locale: L
         </select>
       </label>
       <button type="button" className="button button-ink" disabled={!size} onClick={() => {
-        if (size) add({ productId: product.id, size, color: productColors(product)[0].id });
+        if (size) add({ productId: product.id, size, color: color.id });
       }}>{commerce.addToBag}<span className="sr-only">: {name}</span></button>
     </div>
     {!size && <p id={sizeHint} className="fitting-note">{copy.sizeNeeded}</p>}
@@ -91,15 +61,15 @@ function OutfitItem({ product, locale, fallback }: { product: Product; locale: L
   </li>;
 }
 
-export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Product }) {
+export function FittingRoom({ locale, initial, initialAlternate }: { locale: Locale; initial?: Product; initialAlternate: boolean }) {
   const copy = getFittingCopy(locale);
   const dictionary = getDictionary(locale);
   const [consent, setConsent] = useState(false);
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [camera, setCamera] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [photoMessage, setPhotoMessage] = useState<"fileType" | "fileSize" | "hashError" | "removed" | null>(null);
-  const [outfit, setOutfit] = useState<Outfit>(initial ? { [initial.tryOnCategory]: initial.id } : {});
+  const [photoMessage, setPhotoMessage] = useState<"fileType" | "fileSize" | "photoError" | "removed" | null>(null);
+  const [outfit, setOutfit] = useState<Outfit>(initial ? { [initial.tryOnCategory]: { id: initial.id, alternate: initialAlternate } } : {});
   const [category, setCategory] = useState<TryOnCategory>(initial?.tryOnCategory ?? "tops");
   const [run, setRun] = useState<Run>({ state: "idle" });
   const fileVersion = useRef(0);
@@ -110,12 +80,18 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
   const runTrigger = useRef<HTMLButtonElement | null>(null);
   const sampleButton = useRef<HTMLButtonElement>(null);
   const consentInput = useRef<HTMLInputElement>(null);
-  const chosen = tryOnCategories.map((group) => outfit[group]).filter((id) => id !== undefined).map(getProduct).filter((product) => product !== undefined);
+  const chosen = tryOnCategories.flatMap((group) => {
+    const piece = outfit[group];
+    const product = piece && getProduct(piece.id);
+    return piece && product ? [{ product, alternate: piece.alternate }] : [];
+  });
+  const currentPiece = outfit[category];
+  const currentProduct = currentPiece && getProduct(currentPiece.id);
   const pending = run.state === "pending";
-  const reason = run.state === "error" ? run.reason : undefined;
+  const failed = run.state === "error";
   const needs = !photo && !checking ? copy.needPhoto : !chosen.length ? copy.needOutfit : "";
-  const actionStatus = pending ? copy.waiting : reason ? copy[reason] : run.state === "done" ? copy.ready : needs;
-  const personal = photo && "hash" in photo.reference ? photo.src : null;
+  const actionStatus = pending ? copy.waiting : failed ? copy.frameError : run.state === "done" ? copy.frameReady : needs;
+  const personal = photo?.personal ? photo.src : null;
 
   useEffect(() => () => {
     request.current?.abort();
@@ -152,7 +128,7 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
     request.current?.abort();
     request.current = null;
     runTrigger.current = null;
-    setRun((current) => current.state === "error" && current.reason === "rate" ? current : { state: "idle" });
+    setRun({ state: "idle" });
   }
 
   function clearPhoto() {
@@ -176,46 +152,40 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
       const failure = await validatePhoto(file);
       if (version !== fileVersion.current) return;
       if (failure) { setPhotoMessage(failure); return; }
-      const hash = await hashPhoto(file);
-      if (version === fileVersion.current) {
-        const src = URL.createObjectURL(file);
-        if (photoUrl.current) URL.revokeObjectURL(photoUrl.current);
-        photoUrl.current = src;
-        resetResult();
-        setPhoto({ reference: { hash }, src });
-      }
+      const src = URL.createObjectURL(file);
+      if (photoUrl.current) URL.revokeObjectURL(photoUrl.current);
+      photoUrl.current = src;
+      resetResult();
+      setPhoto({ personal: true, src });
     } catch {
-      if (version === fileVersion.current) setPhotoMessage("hashError");
+      if (version === fileVersion.current) setPhotoMessage("photoError");
     } finally {
       if (version === fileVersion.current) setChecking(false);
     }
   }
 
-  function selectGarment(category: TryOnCategory, id: string) {
+  function selectGarment(category: TryOnCategory, piece?: GarmentChoice) {
     if (request.current) return;
     resetResult();
-    setOutfit((current) => {
-      const next = category === "one-pieces" && id ? {} : { ...current };
-      if (id && category !== "one-pieces") delete next["one-pieces"];
-      if (id) next[category] = id;
-      else delete next[category];
-      return next;
-    });
+    setOutfit((current) => selectPiece(current, category, piece));
   }
 
   async function start(trigger: HTMLButtonElement) {
-    if (!consent || !photo || !chosen.length || checking || request.current || reason === "rate") return;
+    if (!consent || !photo || !chosen.length || checking || request.current) return;
     const controller = new AbortController();
     request.current = controller;
     runTrigger.current = trigger;
     setCamera(false);
     setRun({ state: "pending" });
     try {
-      const result = await runTryOn({ photo: photo.reference, garmentIds: chosen.map(({ id }) => id) }, controller.signal);
+      const preview = await preparePreview(photo.src, outfit, controller.signal);
       if (controller.signal.aborted) return;
-      setRun(result.error ? { state: "error", reason: result.error } : { state: "done", imageUrl: result.imageUrl });
+      setRun({ state: "done", preview });
     } catch {
-      if (!controller.signal.aborted) setRun({ state: "error", reason: "failed" });
+      if (!controller.signal.aborted) {
+        controller.abort();
+        setRun({ state: "error" });
+      }
     } finally {
       if (request.current === controller) request.current = null;
     }
@@ -240,7 +210,7 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
           <div className="fitting-photo-actions">
             <button ref={sampleButton} type="button" className="button button-primary" disabled={!consent || pending} onClick={() => {
               clearPhoto();
-              setPhoto({ reference: { sampleId: sampleModel.id }, src: sampleModel.before });
+              setPhoto({ personal: false, src: sampleModel.before });
             }}>{copy.sample}</button>
             <label className="button button-outline fitting-upload" aria-disabled={!consent || pending}>
               <input type="file" accept={photoTypes.join(",")} aria-describedby="fitting-photo-tips" disabled={!consent || pending} onChange={(event) => {
@@ -277,49 +247,51 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
             <ul className="fitting-cards" aria-label={dictionary[category]}>
               {catalog.filter((product) => product.tryOnCategory === category)
                 .sort((a, b) => Number(b.id === initial?.id) - Number(a.id === initial?.id)).map((product) => <li key={product.id}>
-                <button type="button" className="fitting-card" aria-pressed={outfit[category] === product.id} onClick={() => selectGarment(category, outfit[category] === product.id ? "" : product.id)}>
-                  <Image src={productImage(product.id)} width={96} height={128} alt="" />
+                <button type="button" className="fitting-card" aria-pressed={currentPiece?.id === product.id}
+                  onClick={() => selectGarment(category, currentPiece?.id === product.id ? undefined : { id: product.id, alternate: false })}>
+                  <Image src={productImage(product.id, currentPiece?.id === product.id && currentPiece.alternate)} width={96} height={128} alt="" />
                   <span>{product.name[locale]}</span>
                 </button>
               </li>)}
             </ul>
+            {currentPiece && currentProduct && <label className="fitting-field fitting-color">{copy.color}
+              <select value={Number(currentPiece.alternate)}
+                onChange={(event) => selectGarment(category, { ...currentPiece, alternate: event.currentTarget.value === "1" })}>
+                {productColors(currentProduct).map((color, index) => <option key={color.id} value={index}>{color.name[locale]}</option>)}
+              </select>
+            </label>}
           </fieldset>
           <div className="fitting-outfit-summary">
             <p className="eyebrow">{copy.selectedOutfit}</p>
-            {chosen.length > 0 ? <ul className="fitting-chosen">{chosen.map((product) => <li key={product.id}><Image src={productImage(product.id)} width={30} height={40} alt="" /><span>{product.name[locale]}</span></li>)}</ul>
+            {chosen.length > 0 ? <ul className="fitting-chosen">{chosen.map(({ product, alternate }) => <li key={product.id}><Image src={productImage(product.id, alternate)} width={30} height={40} alt="" /><span>{product.name[locale]} · {productColors(product)[Number(alternate)].name[locale]}</span></li>)}</ul>
               : <p className="fitting-note">{copy.noGarments}</p>}
           </div>
           <div className="fitting-action">
             <button type="button" className="button button-primary"
               disabled={!photo || !chosen.length || checking}
-              aria-disabled={pending || reason === "rate" || undefined}
+              aria-disabled={pending || undefined}
               aria-describedby="fitting-action-status"
-              onClick={(event) => void start(event.currentTarget)}>{reason && reason !== "rate" ? copy.retry : copy.start}</button>
+              onClick={(event) => void start(event.currentTarget)}>{failed ? copy.retry : copy.start}</button>
             <div ref={actionMessage} id="fitting-action-status" role="status" className={pending ? "fitting-progress" : "fitting-note"}>{actionStatus}</div>
             {pending && <p className="fitting-note">{copy.locked}</p>}
-            {(run.state === "done" || reason) && <a className="editorial-link fitting-result-link" href="#fitting-step-03">{reason ? copy.viewFallback : copy.viewResult}</a>}
+            {(run.state === "done" || failed) && <a className="editorial-link fitting-result-link" href="#fitting-step-03">{failed ? copy.viewFallback : copy.viewResult}</a>}
           </div>
         </Step>
       </div>
       <Step number="03" title={copy.resultStep}>
-        {run.state === "error" && <>
-          <p ref={resultHeading} tabIndex={-1} className="field-error fitting-result-status">{copy[run.reason]}</p>
-          <h3 className="fitting-fallback-title">{copy.fallback}</h3>
-          <p className="fitting-note">{copy.fallbackHint}</p>
-        </>}
-        {run.state === "done" && photo ? <>
-          <p ref={resultHeading} tabIndex={-1} className="fitting-result-status">{copy.ready}</p>
-          <p className="fitting-note fitting-sample-note">{copy.sampleNote}</p>
-          <Comparison after={run.imageUrl} copy={copy} />
-          <a className="button button-outline" href={run.imageUrl} download="ltm-sample-result.webp">{copy.download}</a>
+        {run.state !== "idle" && photo ? <>
+          <p ref={resultHeading} tabIndex={-1} className="fitting-note fitting-result-status">{copy.previewNote}</p>
+          <Comparison preview={run.state === "done" ? run.preview : undefined} failed={failed} copy={copy} locale={locale}
+            originalAlt={personal ? copy.localPhoto : copy.modelPhoto} />
+          {failed && <h3 className="fitting-fallback-title">{copy.fallback}</h3>}
         </> : <figure className="fitting-preview">
-          <Portrait src={reason ? sampleModel.after : sampleModel.before} alt={reason ? copy.after : copy.modelPhoto} />
-          <figcaption><span className="eyebrow">{reason ? copy.afterLabel : copy.modelPhoto}</span>
-            {!reason && !pending && <p className="fitting-note">{copy.idle}</p>}
+          <Portrait src={photo?.src ?? sampleModel.before} alt={personal ? copy.localPhoto : copy.modelPhoto} />
+          <figcaption><span className="eyebrow">{personal ? copy.localPhoto : copy.modelPhoto}</span>
+            <p className="fitting-note">{copy.idle}</p>
           </figcaption>
         </figure>}
         {(run.state === "done" || run.state === "error") && <ul className="fitting-items">
-          {chosen.map((product) => <OutfitItem key={product.id} product={product} locale={locale} fallback={run.state === "error"} />)}
+          {chosen.map(({ product, alternate }) => <OutfitItem key={product.id} product={product} locale={locale} alternate={alternate} fallback={failed} />)}
         </ul>}
       </Step>
     </div>

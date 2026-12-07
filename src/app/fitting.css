@@ -45,7 +45,7 @@
 .fitting-preview figcaption { padding-top: .45rem; color: var(--color-stone); }
 .fitting-comparison-labels { display: flex; justify-content: space-between; margin-bottom: .45rem; font-size: .8rem; font-weight: 600; }
 .fitting-split { --handle-size: 2.75rem; position: relative; }
-.fitting-split img { width: 100%; height: 100%; object-fit: cover; object-position: center 38%; }
+.fitting-split canvas { width: 100%; height: 100%; }
 .fitting-before, .fitting-after { position: absolute; inset: 0; }
 .fitting-after { clip-path: inset(0 0 0 var(--split)); }
 .fitting-frame-status { margin-bottom: .45rem; }
@@ -56,9 +56,16 @@
 .fitting-handle { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: var(--handle-size); height: var(--handle-size); background: var(--color-ink); color: var(--color-chalk); border: 2px solid var(--color-chalk); border-radius: 50%; }
 .fitting-range:focus-visible + .fitting-divider .fitting-handle { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 .fitting-split + .fitting-note { margin-top: .55rem; }
+.fitting-color { width: max-content; max-width: 100%; margin-top: .65rem; }
+.fitting-result-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .65rem; }
+.fitting-placement-drag { position: absolute; inset: 0; cursor: grab; touch-action: pinch-zoom; }
+.fitting-placement-drag:active { cursor: grabbing; }
+.fitting-placement { min-width: 0; margin-top: .75rem; }
+.fitting-placement-sliders { display: grid; gap: .25rem; margin-block: .45rem; }
+.fitting-placement-sliders label { display: grid; grid-template-columns: minmax(6.5rem, .9fr) minmax(0, 1fr); align-items: center; gap: .55rem; font-size: .84rem; }
+.fitting-placement-sliders input { width: 100%; min-height: 44px; accent-color: var(--color-brick); }
 .fitting-progress, .fitting-result-status { font-size: .9rem; font-weight: 600; }
 .fitting-progress { border-left: 3px solid var(--color-brick); padding: .6rem .8rem; background: var(--color-paper); scroll-margin-bottom: 1rem; }
-.fitting-sample-note { margin-top: .3rem; }
 .fitting-fallback-title { font-size: 1.5rem; margin-top: .8rem; }
 .fitting-items { margin-top: 1.25rem; display: grid; gap: 1rem; }
 .fitting-item { border-top: 1px solid var(--color-seam); padding-top: .9rem; }
