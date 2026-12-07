@@ -17,12 +17,13 @@ type View = (typeof views)[number];
 function SizeGuide({ locale, available, onSelect }: { locale: Locale; available: readonly Size[]; onSelect: (size: Size) => void }) {
   const copy = getCommerceCopy(locale);
   const note = useId();
+  const height = useRef<HTMLInputElement>(null);
+  const weight = useRef<HTMLInputElement>(null);
   const [suggestion, setSuggestion] = useState<Size | null | undefined>(undefined);
 
   function recommend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setSuggestion(suggestSize(Number(form.get("height")), Number(form.get("weight"))));
+    setSuggestion(suggestSize(height.current?.valueAsNumber ?? NaN, weight.current?.valueAsNumber ?? NaN));
   }
 
   return (
@@ -37,7 +38,7 @@ function SizeGuide({ locale, available, onSelect }: { locale: Locale; available:
         <form onSubmit={recommend} aria-describedby={note} noValidate onChange={() => setSuggestion(undefined)}>
           <p id={note}>{copy.recommendationNote}</p>
           <div className="price-fields">
-            {(["height", "weight"] as const).map((unit) => <label className="control-label" key={unit}>{copy[unit]}<input type="number" name={unit} min={measurements[unit].min} max={measurements[unit].max} step="any" required aria-invalid={suggestion === null || undefined} /></label>)}
+            {(["height", "weight"] as const).map((unit) => <label className="control-label" key={unit}>{copy[unit]}<input ref={unit === "height" ? height : weight} type="number" min={measurements[unit].min} max={measurements[unit].max} step="any" required aria-invalid={suggestion === null || undefined} /></label>)}
           </div>
           <button className="button button-outline" type="submit">{copy.recommend}</button>
           <p className={suggestion === null ? "field-error" : undefined} role="status">
