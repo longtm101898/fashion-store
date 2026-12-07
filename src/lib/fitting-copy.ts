@@ -1,0 +1,53 @@
+import type { Locale } from "./store";
+
+const en = {
+  studio: "ltm · Fitting studio", title: "The fitting room.", demo: "Mock preview",
+  intro: "Try the flow with a sample model or preview your own photo locally. The result is a pre-rendered sample, not an edit of your photo or a rendering of your selected garments.",
+  photoStep: "Choose a photo", outfitStep: "Build a look", resultStep: "Compare the result",
+  consent: "I agree to use the photo I select in this mock fitting session.",
+  privacy: "Personal images stay in this tab. Only a photo hash or sample ID and garment IDs are sent. Photos are not saved or used for training.",
+  photoTips: "Use one person, facing forward, in even light. JPG, PNG or WebP, up to 8 MB.",
+  sample: "Use sample model", upload: "Upload photo", camera: "Open camera", capture: "Take photo",
+  cameraWait: "Waiting for the camera…", cameraError: "Camera unavailable. Try uploading a photo or using the sample model.",
+  remove: "Delete my photo", removed: "Photo removed from this fitting session.",
+  localPhoto: "Your local photo", modelPhoto: "Sample model photo", after: "Sample result",
+  fileType: "Choose a valid JPG, PNG or WebP image.", fileSize: "Choose an image no larger than 8 MB.",
+  photoBusy: "Checking your photo…", hashError: "This browser could not prepare the local photo. Try using the sample model.",
+  outfitHint: "Choose a top, bottoms, or both. A one-piece replaces the other selections.",
+  none: "None selected", start: "Start mock try-on", waiting: "Preparing your sample result…",
+  resultHint: "Use the slider or arrow keys to compare the two images.",
+  before: "Before", afterLabel: "After · Sample", slider: "Reveal sample result",
+  download: "Download sample result", selectSize: "Select a size",
+  fallback: "Sample preview and size help", fallbackHint: "This is a sample model, not your photo. Use the size guide for an estimate.",
+  failed: "We couldn’t complete the mock try-on. You can try again.",
+  timeout: "The result didn’t arrive within 60 seconds. You can try again.",
+  rate: "The daily try-on limit for this session or store has been reached. Use the sample and size guide below.",
+  ready: "Your mock comparison is ready.",
+};
+
+const vi: typeof en = {
+  studio: "ltm · Phòng thử", title: "Phòng thử đồ.", demo: "Bản giả lập",
+  intro: "Thử với ảnh người mẫu hoặc xem ảnh của bạn ngay trên thiết bị. Kết quả là ảnh dựng sẵn, không phải ảnh của bạn đã chỉnh sửa hay hình mô phỏng món đồ bạn chọn.",
+  photoStep: "Chọn ảnh", outfitStep: "Chọn trang phục", resultStep: "So sánh kết quả",
+  consent: "Tôi đồng ý sử dụng ảnh đã chọn trong phiên thử đồ giả lập này.",
+  privacy: "Ảnh cá nhân chỉ ở trong tab này. Chỉ mã băm ảnh hoặc mã ảnh mẫu và mã sản phẩm được gửi đi. Ảnh không được lưu hay dùng để huấn luyện.",
+  photoTips: "Dùng ảnh một người nhìn thẳng, ánh sáng đều. JPG, PNG hoặc WebP, tối đa 8 MB.",
+  sample: "Dùng ảnh người mẫu", upload: "Tải ảnh lên", camera: "Mở máy ảnh", capture: "Chụp ảnh",
+  cameraWait: "Đang chờ máy ảnh…", cameraError: "Không dùng được máy ảnh. Hãy tải ảnh lên hoặc dùng ảnh người mẫu.",
+  remove: "Xoá ảnh của tôi", removed: "Đã xoá ảnh khỏi phiên thử đồ này.",
+  localPhoto: "Ảnh trên thiết bị của bạn", modelPhoto: "Ảnh người mẫu", after: "Kết quả mẫu",
+  fileType: "Hãy chọn ảnh JPG, PNG hoặc WebP hợp lệ.", fileSize: "Hãy chọn ảnh không quá 8 MB.",
+  photoBusy: "Đang kiểm tra ảnh…", hashError: "Trình duyệt không thể chuẩn bị ảnh trên thiết bị. Bạn có thể dùng ảnh người mẫu.",
+  outfitHint: "Chọn áo, quần hoặc chân váy, hoặc kết hợp cả hai. Chọn đầm liền sẽ thay các món còn lại.",
+  none: "Chưa chọn", start: "Bắt đầu thử đồ giả lập", waiting: "Đang chuẩn bị kết quả mẫu…",
+  resultHint: "Dùng thanh trượt hoặc phím mũi tên để so sánh hai ảnh.",
+  before: "Trước", afterLabel: "Sau · Ảnh mẫu", slider: "Hiện kết quả mẫu",
+  download: "Tải kết quả mẫu", selectSize: "Chọn kích cỡ",
+  fallback: "Ảnh mẫu và gợi ý kích cỡ", fallbackHint: "Đây là ảnh người mẫu, không phải ảnh của bạn. Bạn có thể dùng hướng dẫn để ước tính kích cỡ.",
+  failed: "Chưa thể hoàn tất lượt thử giả lập. Bạn có thể thử lại.",
+  timeout: "Không nhận được kết quả sau 60 giây. Bạn có thể thử lại.",
+  rate: "Phiên này hoặc cửa hàng đã hết lượt thử hôm nay. Bạn vẫn có thể xem ảnh mẫu và hướng dẫn kích cỡ.",
+  ready: "Đã có kết quả so sánh giả lập.",
+};
+
+export const getFittingCopy = (locale: Locale) => locale === "vi" ? vi : en;

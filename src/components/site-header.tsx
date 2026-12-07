@@ -9,6 +9,7 @@ import { productImage, searchCatalog } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
 import { getDictionary } from "@/lib/dictionary";
 import { otherLocale, type Locale } from "@/lib/store";
+import { fittingPath } from "@/lib/try-on";
 import { CartDrawer } from "./cart-view";
 import { Price, useCurrency } from "./currency";
 
@@ -28,7 +29,7 @@ const navigation = [
   ["arrival", "#new"],
   ["shop", "/shop"],
   ["lookbook", "#lookbook"],
-  ["fitting", "#fitting"],
+  ["fitting", fittingPath],
 ] as const;
 
 type Panel = "menu" | "search";
