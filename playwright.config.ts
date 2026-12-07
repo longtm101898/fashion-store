@@ -11,6 +11,6 @@ export default defineConfig({
   webServer: {
     command: "npm run start -- --hostname 127.0.0.1 --port 3030",
     url: "http://127.0.0.1:3030/en",
-    env: { TRYON_MODE: "mock" },
+    env: { TRYON_MODE: "mock", SITE_URL: "https://runtime.invalid" },
   },
 });

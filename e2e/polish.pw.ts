@@ -22,6 +22,12 @@ test("localized product pages expose matching offers, canonical URLs and social 
   const image = await request.get("/social/ltm-collection.jpg");
   expect(image.headers()["content-type"]).toContain("image/jpeg");
   const sitemap = await (await request.get("/sitemap.xml")).text();
+  for (const path of ["/en/shop", "/en/fitting-room"]) {
+    await page.goto(`${path}?product=brick-blazer`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", site + path);
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", site + path);
+    expect(sitemap).toContain(`<loc>${site + path}</loc>`);
+  }
   expect(sitemap).toContain(`<loc>${site}/en${product}</loc>`);
   expect(sitemap).toContain(`<loc>${site}/vi${product}</loc>`);
   expect(sitemap).not.toMatch(/\/(?:cart|checkout)</);
