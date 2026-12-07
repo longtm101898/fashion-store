@@ -14,11 +14,21 @@ export function resolveVariant({ productId, size, color }: CartVariant) {
   return index < 0 ? null : { product, color: colors[index], alternate: index > 0 };
 }
 
+function normalizeQuantity(quantity: number) {
+  return Number.isInteger(quantity) && quantity >= 1 ? Math.min(quantity, maxQuantity) : 0;
+}
+
+export function normalizeCartLines(lines: readonly CartLine[]) {
+  return lines.flatMap((line) => {
+    const quantity = line && normalizeQuantity(line.quantity);
+    return quantity && resolveVariant(line) ? [{ ...line, quantity }] : [];
+  });
+}
+
 export function cartSubtotal(lines: readonly CartLine[], currency: Currency) {
   return lines.reduce((sum, line) => {
     const variant = resolveVariant(line);
-    return variant && Number.isInteger(line.quantity) && line.quantity >= 1 && line.quantity <= maxQuantity
-      ? sum + variant.product.price[currency] * line.quantity : sum;
+    return variant ? sum + variant.product.price[currency] * normalizeQuantity(line.quantity) : sum;
   }, 0);
 }
 

@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useSyncExternalStore } from "react";
-import { cartLineKey, maxQuantity, resolveVariant, type CartLine, type CartVariant } from "./order";
+import { cartLineKey, maxQuantity, normalizeCartLines, resolveVariant, type CartLine, type CartVariant } from "./order";
 
 type CartState = {
   lines: CartLine[];
@@ -54,10 +54,10 @@ export const useCart = create<CartState>()(persist(
     name: cartStorageKey,
     storage: createJSONStorage(() => localStorage),
     partialize: ({ lines }) => ({ lines }),
-    merge: (persisted, current) => ({
-      ...current,
-      lines: (persisted as Pick<CartState, "lines"> | undefined)?.lines ?? [],
-    }),
+    merge: (persisted, current) => {
+      const lines = (persisted as Pick<CartState, "lines"> | undefined)?.lines;
+      return { ...current, lines: Array.isArray(lines) ? normalizeCartLines(lines) : [] };
+    },
     skipHydration: true,
   },
 ));
