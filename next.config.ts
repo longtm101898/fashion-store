@@ -3,7 +3,7 @@ import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants
 import { defaultLocale } from "./src/lib/store";
 
 function buildSiteOrigin() {
-  const value = process.env.SITE_URL?.trim();
+  const value = process.env.SITE_URL?.trim() || process.env.URL?.trim();
   if (!value) return "http://127.0.0.1:3029";
   const origin = URL.parse(/^[a-z][a-z\d+.-]*:\/\//i.test(value) ? value : `https://${value}`);
   if (origin && (origin.protocol === "http:" || origin.protocol === "https:")) return origin.origin;
