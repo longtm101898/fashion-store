@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cartSubtotal, shippingOptions, type CartLine } from "./order";
+import { cartSubtotal, maxQuantity, normalizeCartLines, shippingOptions, type CartLine } from "./order";
 
 const blazer: CartLine = { productId: "brick-blazer", color: "ink", size: "M", quantity: 2 };
 const shirt: CartLine = { productId: "oat-shirt", color: "oat", size: "M", quantity: 1 };
@@ -13,6 +13,14 @@ describe("cart subtotal", () => {
   it("ignores invalid or obsolete lines and returns zero for an empty cart", () => {
     expect(cartSubtotal([{ ...blazer, quantity: 1.5 }, { ...shirt, color: "missing" }], "VND")).toBe(0);
     expect(cartSubtotal([], "USD")).toBe(0);
+  });
+
+  it("caps oversized saved quantities consistently in cart lines and totals", () => {
+    const saved = [{ ...blazer, quantity: 100 }, { ...shirt, quantity: 0 }, { ...shirt, color: "missing" }];
+    const normalized = normalizeCartLines(saved);
+    expect(normalized).toEqual([{ ...blazer, quantity: maxQuantity }]);
+    expect(cartSubtotal(saved, "USD")).toBe(cartSubtotal([blazer], "USD") / 2 * maxQuantity);
+    expect(cartSubtotal(normalized, "USD")).toBe(cartSubtotal(saved, "USD"));
   });
 });
 
