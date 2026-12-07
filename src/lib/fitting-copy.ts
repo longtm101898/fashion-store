@@ -21,14 +21,16 @@ const en = {
   idle: "Start a mock try-on to unlock the before-and-after comparison.",
   sampleNote: "This pre-rendered sample does not show your photo or the garments you selected.",
   viewResult: "View comparison", viewFallback: "View sample and size help", retry: "Retry mock try-on",
-  resultHint: "Use the slider or arrow keys to compare the two images.",
+  resultHint: "Drag left or use the arrow keys to reveal the brick-red hoodie sample.",
+  frameLoading: "Loading both sample images…", frameError: "Couldn’t load both sample images. Use the download link below to open the sample result.",
+  frameReady: "Comparison ready.",
   before: "Before", afterLabel: "After · Sample", slider: "Reveal sample result",
   download: "Download sample result", selectSize: "Select a size", sizeNeeded: "Select a size to add this item to your bag.",
   fallback: "Sample preview and size help", fallbackHint: "This is a sample model, not your photo. Use the size guide for an estimate.",
   failed: "We couldn’t complete the mock try-on. You can try again.",
   timeout: "The result didn’t arrive within 60 seconds. You can try again.",
   rate: "The daily try-on limit for this session or store has been reached. Use the sample and size guide below.",
-  ready: "Your mock comparison is ready.",
+  ready: "Your mock try-on is complete.",
 };
 
 const vi: typeof en = {
@@ -52,14 +54,16 @@ const vi: typeof en = {
   idle: "Bắt đầu thử đồ giả lập để xem ảnh trước và sau.",
   sampleNote: "Đây là ảnh mẫu dựng sẵn, không dùng ảnh của bạn hay mô phỏng trang phục bạn chọn.",
   viewResult: "Xem ảnh so sánh", viewFallback: "Xem ảnh mẫu và gợi ý cỡ", retry: "Thử lại bản giả lập",
-  resultHint: "Dùng thanh trượt hoặc phím mũi tên để so sánh hai ảnh.",
+  resultHint: "Kéo nút sang trái hoặc dùng phím mũi tên để thấy ảnh mẫu áo hoodie đỏ gạch.",
+  frameLoading: "Đang tải hai ảnh mẫu…", frameError: "Không tải được cả hai ảnh mẫu. Dùng liên kết tải xuống bên dưới để xem ảnh kết quả.",
+  frameReady: "Đã sẵn sàng để so sánh ảnh.",
   before: "Trước", afterLabel: "Sau · Ảnh mẫu", slider: "Hiện kết quả mẫu",
   download: "Tải kết quả mẫu", selectSize: "Chọn kích cỡ", sizeNeeded: "Chọn kích cỡ để thêm món này vào giỏ.",
   fallback: "Ảnh mẫu và gợi ý kích cỡ", fallbackHint: "Đây là ảnh người mẫu, không phải ảnh của bạn. Bạn có thể dùng hướng dẫn để ước tính kích cỡ.",
   failed: "Chưa thể hoàn tất lượt thử giả lập. Bạn có thể thử lại.",
   timeout: "Không nhận được kết quả sau 60 giây. Bạn có thể thử lại.",
   rate: "Phiên này hoặc cửa hàng đã hết lượt thử hôm nay. Bạn vẫn có thể xem ảnh mẫu và hướng dẫn kích cỡ.",
-  ready: "Đã có kết quả so sánh giả lập.",
+  ready: "Lượt thử đồ giả lập đã hoàn tất.",
 };
 
 export const getFittingCopy = (locale: Locale) => locale === "vi" ? vi : en;

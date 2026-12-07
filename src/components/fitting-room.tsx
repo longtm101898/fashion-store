@@ -26,25 +26,40 @@ function Step({ number, title, children }: { number: string; title: string; chil
   </section>;
 }
 
-function Portrait({ src, alt, thumbnail }: { src: string; alt: string; thumbnail?: boolean }) {
+function Portrait({ src, alt, thumbnail, onLoad, onError }: { src: string; alt: string; thumbnail?: boolean; onLoad?: () => void; onError?: () => void }) {
   return <Image src={src} alt={alt} width={720} height={1080} unoptimized={src.startsWith("blob:")}
-    sizes={thumbnail ? "40px" : "(max-width: 740px) calc(100vw - 4rem), (max-width: 1400px) 40vw, 520px"} />;
+    sizes={thumbnail ? "40px" : "(max-width: 740px) calc(100vw - 4rem), (max-width: 1400px) 40vw, 520px"}
+    loading={onLoad ? "eager" : undefined} onLoad={onLoad} onError={onError} />;
 }
 
 function Comparison({ after, copy }: { after: string; copy: FittingCopy }) {
-  const [reveal, setReveal] = useState(50);
+  const [position, setPosition] = useState(50);
+  const [frames, setFrames] = useState({ before: false, after: false });
+  const [failed, setFailed] = useState(false);
+  const ready = frames.before && frames.after && !failed;
+  const markLoaded = (frame: keyof typeof frames) => setFrames((loaded) => ({ ...loaded, [frame]: true }));
   return <div className="fitting-comparison">
-    <div className="fitting-split" style={{ "--reveal": `${reveal}%` } as CSSProperties}>
-      <Portrait src={sampleModel.before} alt={copy.modelPhoto} />
-      <div className="fitting-after"><Portrait src={after} alt={copy.after} /></div>
-      <span className="fitting-divider" aria-hidden="true" />
-      <span className="fitting-before-tag" aria-hidden="true">{copy.before}</span>
-      <span className="fitting-after-tag" aria-hidden="true">{copy.afterLabel}</span>
+    <p className="fitting-note fitting-frame-status" role="status" aria-live="polite" tabIndex={ready ? -1 : 0}>
+      {failed ? copy.frameError : ready ? copy.frameReady : copy.frameLoading}
+    </p>
+    <div className="fitting-comparison-labels" aria-hidden="true">
+      <span>{copy.before}</span><span>{copy.afterLabel}</span>
     </div>
-    <label className="fitting-range">{copy.slider}
-      <input type="range" min={0} max={100} value={reveal} onChange={(event) => setReveal(Number(event.currentTarget.value))} aria-describedby="fitting-range-hint" />
-    </label>
-    <p id="fitting-range-hint" className="fitting-note">{copy.resultHint}</p>
+    <div className="fitting-split" style={{ "--split": `${position}%` } as CSSProperties}>
+      <div className="fitting-frames" hidden={!ready}>
+        <div className="fitting-before"><Portrait src={sampleModel.before} alt={`${copy.before} · ${copy.modelPhoto}`} onLoad={() => markLoaded("before")} onError={() => setFailed(true)} /></div>
+        <div className="fitting-after"><Portrait src={after} alt={copy.after} onLoad={() => markLoaded("after")} onError={() => setFailed(true)} /></div>
+      </div>
+      {ready && <>
+        <input className="fitting-range" type="range" min={0} max={100} value={position}
+          aria-label={copy.slider} aria-valuetext={`${copy.afterLabel}: ${100 - position}%`} aria-describedby="fitting-range-hint"
+          onChange={(event) => setPosition(Number(event.currentTarget.value))} />
+        <span className="fitting-divider" aria-hidden="true">
+          <span className="fitting-handle"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m9 8-4 4 4 4m6-8 4 4-4 4" /></svg></span>
+        </span>
+      </>}
+    </div>
+    {ready && <p id="fitting-range-hint" className="fitting-note">{copy.resultHint}</p>}
   </div>;
 }
 
