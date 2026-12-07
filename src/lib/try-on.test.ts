@@ -41,6 +41,18 @@ describe("mock fitting jobs", () => {
     time++;
     expect(await jobs.start("first", request)).toHaveProperty("jobId");
   });
+
+  it("allows at most 200 starts across sessions per UTC day", async () => {
+    let time = 86399999;
+    let id = 0;
+    const jobs = createTryOnJobs(mockTryOnProvider(() => time), () => time, () => String(++id));
+    const results = await Promise.all(Array.from({ length: 205 }, (_, index) => jobs.start(`session-${index}`, request)));
+    expect(results.filter((job) => job.jobId)).toHaveLength(200);
+    expect(results.slice(200)).toEqual(Array(5).fill({ error: "rate-limit" }));
+    expect(await jobs.start("session-0", request)).toEqual({ error: "rate-limit" });
+    time++;
+    expect(await jobs.start("session-205", request)).toHaveProperty("jobId");
+  });
 });
 
 describe("mock fitting payload", () => {
