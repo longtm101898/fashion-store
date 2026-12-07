@@ -1,0 +1,69 @@
+import { expect, test } from "@playwright/test";
+
+test("home to mock confirmation, with cart and checkout validation", async ({ page }) => {
+  await page.goto("/vi");
+  await page.locator(".desktop-nav").getByRole("link", { name: "Cửa hàng" }).click();
+  await page.getByRole("link", { name: "Blazer dáng suông" }).click();
+  await page.getByRole("radio", { name: "M", exact: true }).check();
+  const add = page.getByRole("button", { name: "Thêm vào giỏ" });
+  await add.click();
+
+  const drawer = page.getByRole("dialog", { name: "Giỏ hàng" });
+  await expect(drawer).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).not.toBeVisible();
+  await expect(add).toBeFocused();
+  await page.getByRole("button", { name: "Giỏ hàng (1)" }).click();
+  await drawer.getByRole("link", { name: "Xem giỏ hàng" }).click();
+  await page.getByRole("button", { name: "Tăng số lượng" }).click();
+  await expect(page.getByRole("main").locator(".order-totals")).toContainText("2.580.000");
+  await page.getByRole("button", { name: "Giảm số lượng" }).click();
+  await expect(page.getByRole("main").locator(".order-totals")).toContainText("1.290.000");
+  await page.getByRole("link", { name: "Thanh toán", exact: true }).click();
+
+  const place = page.getByRole("button", { name: "Đặt hàng giả lập" });
+  await place.click();
+  await expect(page.getByRole("group", { name: "Kiểm tra các trường được đánh dấu trước khi đặt hàng." })).toBeFocused();
+  await expect(page.getByLabel("Địa chỉ email")).toHaveAttribute("aria-invalid", "true");
+  await page.getByLabel("Họ và tên").fill("Khách Mẫu");
+  const email = page.getByLabel("Địa chỉ email");
+  const phone = page.getByLabel("Số điện thoại");
+  await email.fill("invalid");
+  await phone.fill("123");
+  await place.click();
+  await expect(email).toHaveAccessibleDescription("Hãy nhập địa chỉ email hợp lệ.");
+  await expect(phone).toHaveAccessibleDescription("Hãy nhập số điện thoại có từ 7 đến 15 chữ số.");
+  await email.fill("example@example.com");
+  await phone.fill("0900000000");
+  await page.getByLabel("Số nhà, tên đường").fill("01 Đường Mẫu");
+  await page.getByLabel("Phường / xã").fill("Phường Mẫu");
+  await page.getByLabel("Tỉnh / thành phố").fill("Hà Nội");
+  await page.getByRole("radio", { name: /Giao hàng nhanh/ }).check();
+  await expect(page.locator(".order-total")).toContainText("1.350.000");
+  await expect(page.getByRole("radio", { name: "Thanh toán khi nhận hàng (COD)" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "VNPay" })).toBeVisible();
+  await page.getByRole("radio", { name: "MoMo" }).check();
+  await place.click();
+  await expect(page.getByRole("heading", { name: "Đã xác nhận đơn hàng." })).toBeVisible();
+  await expect(page.locator(".order-ticket dd")).toHaveText(/^LTM-[A-F0-9]{8}$/);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Đã xác nhận đơn hàng." })).toBeVisible();
+  await page.getByRole("button", { name: "Giỏ hàng (0)" }).click();
+  await expect(drawer.getByText("Giỏ hàng đang trống.")).toBeVisible();
+});
+
+test("USD checkout shows international shipping and card only; cart can remove a variant", async ({ page }) => {
+  await page.goto("/en/shop/brick-blazer");
+  await page.getByRole("radio", { name: "M", exact: true }).check();
+  await page.getByRole("button", { name: "Add to bag" }).click();
+  await page.getByRole("dialog", { name: "Bag" }).getByRole("link", { name: "Checkout" }).click();
+  await expect(page.getByLabel("Destination")).toHaveValue("international");
+  await expect(page.getByLabel("Country", { exact: true })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /International tracked delivery/ })).toBeChecked();
+  await expect(page.getByRole("group", { name: "Payment method (USD)" }).getByRole("radio")).toHaveCount(1);
+  await expect(page.getByRole("radio", { name: "Card / Stripe" })).toBeChecked();
+  await expect(page.locator(".order-total")).toContainText("$64.00");
+  await page.getByRole("link", { name: "View bag" }).click();
+  await page.getByRole("button", { name: /Remove: Relaxed blazer/ }).click();
+  await expect(page.getByRole("main").getByText("Your bag is empty.")).toBeVisible();
+});

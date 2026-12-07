@@ -4,11 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { cartLineKey, useCart } from "@/lib/cart";
-import { getProduct, productColors, productImage, searchCatalog } from "@/lib/catalog";
+import { useCart } from "@/lib/cart";
+import { productImage, searchCatalog } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
 import { getDictionary } from "@/lib/dictionary";
 import { otherLocale, type Locale } from "@/lib/store";
+import { CartDrawer } from "./cart-view";
 import { Price, useCurrency } from "./currency";
 
 const paths = {
@@ -30,7 +31,7 @@ const navigation = [
   ["fitting", "#fitting"],
 ] as const;
 
-type Panel = "menu" | "search" | "bag";
+type Panel = "menu" | "search";
 
 function LocaleLink({ locale, path, query = "" }: { locale: Locale; path: string; query?: string }) {
   const alternate = otherLocale(locale);
@@ -47,6 +48,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   const copy = getCommerceCopy(locale);
   const { currency, setCurrency } = useCurrency();
   const lines = useCart((state) => state.lines);
+  const setDrawerOpen = useCart((state) => state.setDrawerOpen);
   const count = lines.reduce((sum, item) => sum + item.quantity, 0);
   const pathname = usePathname();
   const path = pathname.slice(locale.length + 1);
@@ -88,7 +90,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
             <button type="button" className="utility" aria-label={messages.search} aria-haspopup="dialog" onClick={() => setPanel("search")}><Icon name="search" /></button>
             <Suspense fallback={<LocaleLink locale={locale} path={path} />}><LocaleLinkWithQuery locale={locale} path={path} /></Suspense>
             <button type="button" className="utility currency-switch" aria-label={`${messages.currency} (${currency})`} onClick={() => setCurrency(currency === "VND" ? "USD" : "VND")}><span aria-hidden="true">{currency === "VND" ? "₫" : "$"}</span><span>{currency}</span></button>
-            <button type="button" className="utility" aria-label={`${messages.bag} (${count})`} aria-haspopup="dialog" onClick={() => setPanel("bag")}><Icon name="bag" /><span className="bag-count" aria-hidden="true">{count}</span></button>
+            <button type="button" className="utility" aria-label={`${messages.bag} (${count})`} aria-haspopup="dialog" onClick={() => setDrawerOpen(true)}><Icon name="bag" /><span className="bag-count" aria-hidden="true">{count}</span></button>
           </div>
         </div>
       </header>
@@ -109,22 +111,9 @@ export function SiteHeader({ locale }: { locale: Locale }) {
               </div>}
             </div>
           )}
-          {panel === "bag" && <div className="bag-preview">
-            {lines.length ? <>
-              <ul className="cart-preview-items">{lines.map((line) => {
-                const product = getProduct(line.productId);
-                if (!product) return null;
-                const colorIndex = productColors(product).findIndex(({ id }) => id === line.color);
-                const color = productColors(product)[colorIndex];
-                if (!color) return null;
-                return <li key={cartLineKey(line)}><Image src={productImage(product.id, colorIndex !== 0)} alt="" width={48} height={64} /><div><Link href={`/${locale}/shop/${product.id}`} onClick={close}>{product.name[locale]}</Link><small>{color.name[locale]} · {line.size} · {copy.quantity}: {line.quantity}</small></div><Price amounts={product.price} /></li>;
-              })}</ul>
-              <p>{copy.checkoutLater}</p>
-            </> : <p>{messages.bagEmpty}</p>}
-            <Link className="button button-primary" href={`/${locale}/shop`} onClick={close}>{messages.viewCatalog}</Link>
-          </div>}
         </div>
       </dialog>
+      <CartDrawer locale={locale} />
     </>
   );
 }
