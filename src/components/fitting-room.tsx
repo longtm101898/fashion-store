@@ -133,6 +133,7 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
   }
 
   async function chooseFile(file: Blob) {
+    if (request.current) return;
     const version = ++fileVersion.current;
     setCamera(false);
     setPhotoMessage(null);
@@ -168,9 +169,10 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
   }
 
   async function start() {
-    if (!consent || !photo || !chosen.length || request.current) return;
+    if (!consent || !photo || !chosen.length || checking || request.current) return;
     const controller = new AbortController();
     request.current = controller;
+    setCamera(false);
     setRun({ state: "pending" });
     try {
       const result = await runTryOn({ photo: photo.reference, garmentIds: chosen.map(({ id }) => id) }, controller.signal);
@@ -202,18 +204,18 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
           </label>
           <p className="fitting-note">{copy.photoTips}</p>
           <div className="fitting-photo-actions">
-            <button ref={sampleButton} type="button" className="button button-outline" disabled={!consent} onClick={() => {
+            <button ref={sampleButton} type="button" className="button button-outline" disabled={!consent || pending} onClick={() => {
               clearPhoto();
               setPhoto({ reference: { sampleId: sampleModel.id }, src: sampleModel.before });
             }}>{copy.sample}</button>
-            <label className="button button-outline fitting-upload" aria-disabled={!consent}>
-              <input type="file" accept={photoTypes.join(",")} disabled={!consent} onChange={(event) => {
+            <label className="button button-outline fitting-upload" aria-disabled={!consent || pending}>
+              <input type="file" accept={photoTypes.join(",")} disabled={!consent || pending} onChange={(event) => {
                 const file = event.currentTarget.files?.[0];
                 event.currentTarget.value = "";
                 if (file) void chooseFile(file);
               }} /><span>{copy.upload}</span>
             </label>
-            <button type="button" className="button button-outline" disabled={!consent} aria-expanded={camera} onClick={() => {
+            <button type="button" className="button button-outline" disabled={!consent || pending} aria-expanded={camera} onClick={() => {
               setCamera(!camera);
             }}>{copy.camera}</button>
           </div>
@@ -239,7 +241,7 @@ export function FittingRoom({ locale, initial }: { locale: Locale; initial?: Pro
             </select>
           </label>)}</div>
           {chosen.length > 0 && <ul className="fitting-chosen">{chosen.map((product) => <li key={product.id}><Image src={productImage(product.id)} width={45} height={60} alt="" /><span>{product.name[locale]}</span></li>)}</ul>}
-          <button type="button" className="button button-primary" disabled={!consent || !photo || !chosen.length || pending} onClick={() => void start()}>{copy.start}</button>
+          <button type="button" className="button button-primary" disabled={!consent || !photo || !chosen.length || checking || pending} onClick={() => void start()}>{copy.start}</button>
         </Step>
       </div>
       <Step number="03" title={copy.resultStep}>
