@@ -16,6 +16,17 @@ const middle = (pair: Pair) => mix(...pair, .5);
 const length = (p: Point) => Math.hypot(p.x, p.y);
 const project = (point: Point, axis: Point) => point.x * axis.x + point.y * axis.y;
 
+function spaceRow(above: Point[], below: Point[]): Point[] {
+  const yAt = (left: Point, right: Point, x: number) =>
+    left.y + (right.y - left.y) * (x - left.x) / (right.x - left.x);
+  let shift = 0;
+  for (let i = 1; i < above.length; i++) {
+    const [a, b, c, d] = [above[i - 1], above[i], below[i - 1], below[i]];
+    shift = Math.max(shift, yAt(a, b, c.x) - c.y + 2, b.y - yAt(c, d, b.x) + 2);
+  }
+  return below.map(({ x, y }) => ({ x, y: y + shift }));
+}
+
 export function poseFromLandmarks(points: readonly Landmark[], photo: ReturnType<typeof photoFrame>): Pose | null {
   const reversed = points[11]?.x > points[12]?.x;
   function pair(index: number, confidence: number): Pair | undefined {
@@ -63,12 +74,14 @@ function torsoRows(pose: Pose, shape: GarmentShape): [number, Point[]][] {
     const lengthBelowHip = knee && knee.y > hip.y ? Math.min(length(torso) * 1.3, (knee.y - hip.y) * .88) : length(torso) * .98;
     const hem = add(hip, times(torso, lengthBelowHip / length(torso)));
     const hemAxis = mix(hipAxis, { x: 1, y: 0 }, .65);
+    const lower = row(1.22, hipWidth * .35, hipWidth * .7);
+    const hemRow = [-.8, -.4, 0, .4, .8].map((x) => add(hem, times(hemAxis, x * hipWidth)));
     return [
       [0, row(-.045, shoulderWidth * .36, shoulderWidth * (longSleeve ? .86 : .62))],
       [.28, row(.33, shoulderWidth * .31, shoulderWidth * .66, longSleeve)],
       [.53, row(.74, hipWidth * .29, hipWidth * .55, longSleeve)],
-      [.76, row(1.22, hipWidth * .35, hipWidth * .7)],
-      [1, [-.8, -.4, 0, .4, .8].map((x) => add(hem, times(hemAxis, x * hipWidth)))],
+      [.76, lower],
+      [1, spaceRow(lower, hemRow)],
     ];
   }
   return [

@@ -57,6 +57,17 @@ describe("landmark anchors", () => {
 });
 
 describe("garment warp", () => {
+  it.each(["dress", "wrap"] as const)("keeps the %s hem below the preceding row with seated knees", (shape) => {
+    const pose = poseFromLandmarks(standing(), bounds)!;
+    pose.knees = pose.hips.map(({ x, y }) => ({ x, y: y + 8 })) as typeof pose.hips;
+    const placement = defaultPlacement("one-pieces");
+    const mesh = garmentMesh(pose, shape, { width: 200, height: 300 }, placement, placement);
+    for (const { source, target } of mesh) {
+      const [a, b, c, d] = triangleTransform(source, target)!;
+      expect(a * d - b * c).toBeGreaterThan(0);
+    }
+  });
+
   it("follows shoulder tilt and independently maps spread knees, respecting manual placement", () => {
     const pose = poseFromLandmarks(standing(), bounds)!;
     const art = { width: 200, height: 300 };
