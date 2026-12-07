@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import { request as httpRequest } from "node:http";
 import { scrollAtHeadingMount } from "./scroll-landing";
 
@@ -214,6 +215,49 @@ test("a personal upload is composited locally and is cleared when consent is wit
   await expect(slider).toHaveCount(0);
   await expect(page.locator(".fitting-photo-token")).toHaveCount(0);
   await expect(upload).toBeDisabled();
+});
+
+test("translucent photos match the downloaded preview on both sides of the comparison", async ({ page }) => {
+  await page.goto("/en/fitting-room?product=brick-blazer");
+  await page.getByRole("checkbox", { name: /I agree/ }).check();
+  const image = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "rgba(0, 0, 255, .5)";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL().split(",")[1];
+  });
+  await page.getByLabel("Upload photo", { exact: true }).setInputFiles({
+    name: "translucent.png", mimeType: "image/png", buffer: Buffer.from(image, "base64"),
+  });
+  await page.getByRole("button", { name: "Preview outfit" }).click();
+  await expect(page.getByRole("slider", { name: "Reveal outfit preview" })).toHaveValue("50");
+  const comparison = page.locator(".fitting-split");
+  const screenshot = await comparison.screenshot();
+  const file = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download preview" }).click();
+  const download = await readFile(await (await file).path());
+  const pixels = await comparison.evaluate(async (element, [screen, png]) => {
+    async function sample(base64: string, background?: string) {
+      const img = new Image();
+      img.src = `data:image/png;base64,${base64}`;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const context = canvas.getContext("2d")!;
+      if (background) {
+        context.fillStyle = background;
+        context.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      context.drawImage(img, 0, 0);
+      return [.2, .8].map((column) =>
+        Array.from(context.getImageData(Math.floor(canvas.width * column), Math.floor(canvas.height * .2), 1, 1).data));
+    }
+    return { comparison: await sample(screen), expected: await sample(png, getComputedStyle(element).backgroundColor), raw: await sample(png) };
+  }, [screenshot.toString("base64"), download.toString("base64")]);
+  expect(pixels.raw.map((pixel) => pixel[3])).toEqual([128, 128]);
+  expect(pixels.comparison).toEqual(pixels.expected);
 });
 
 test("replacement validation and a running try-on cannot overlap", async ({ page }) => {
