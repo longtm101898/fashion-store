@@ -5,6 +5,7 @@ export type Point = { x: number; y: number };
 export type Landmark = Point & { visibility?: number };
 type Pair = [Point, Point];
 type Triangle = [Point, Point, Point];
+type Row = [number, Point[]];
 export type Pose = { shoulders: Pair; hips: Pair; elbows?: Pair; knees?: Pair; ankles?: Pair };
 export type Mesh = { source: Triangle; target: Triangle }[];
 
@@ -17,15 +18,44 @@ const length = (p: Point) => Math.hypot(p.x, p.y);
 const project = (point: Point, axis: Point) => point.x * axis.x + point.y * axis.y;
 const inFrame = ({ x, y }: Point) => x >= 0 && x <= frame.width && y >= 0 && y <= frame.height;
 
-function spaceRow(above: Point[], below: Point[]): Point[] {
+function normalizeRows(rows: Row[], bottom: number): Row[] {
+  const gap = 2;
   const yAt = (left: Point, right: Point, x: number) =>
     left.y + (right.y - left.y) * (x - left.x) / (right.x - left.x);
-  let shift = 0;
-  for (let i = 1; i < above.length; i++) {
-    const [a, b, c, d] = [above[i - 1], above[i], below[i - 1], below[i]];
-    shift = Math.max(shift, yAt(a, b, c.x) - c.y + 2, b.y - yAt(c, d, b.x) + 2);
+  const limit = Math.min(frame.height, Math.max(gap * rows.length, bottom));
+  const ordered: Row[] = [];
+  for (const [fraction, points] of rows) {
+    const row: Point[] = [];
+    for (const { x, y } of points) {
+      const minX = row.length ? row[row.length - 1].x + gap : 0;
+      const maxX = frame.width - (points.length - 1 - row.length) * gap;
+      row.push({ x: Math.max(minX, Math.min(maxX, x)), y: Math.max(0, Math.min(limit, y)) });
+    }
+    let slope = 1;
+    for (let i = 1; i < row.length; i++) {
+      slope = Math.max(slope, Math.abs((row[i].y - row[i - 1].y) / (row[i].x - row[i - 1].x)));
+    }
+    const center = row[Math.floor(row.length / 2)].y;
+    const below = row.map(({ x, y }) => ({ x, y: center + (y - center) / slope }));
+    const above = ordered.at(-1)?.[1];
+    let shift = 0;
+    if (above) {
+      for (let i = 0; i < below.length; i++) {
+        shift = Math.max(shift, above[i].y - below[i].y + gap);
+        if (!i) continue;
+        const [a, b, c, d] = [above[i - 1], above[i], below[i - 1], below[i]];
+        shift = Math.max(shift, yAt(a, b, c.x) - c.y + gap, b.y - yAt(c, d, b.x) + gap);
+      }
+    }
+    ordered.push([fraction, below.map(({ x, y }) => ({ x, y: y + shift }))]);
   }
-  return below.map(({ x, y }) => ({ x, y: y + shift }));
+  const first = Math.min(...ordered[0][1].map(({ y }) => y));
+  const last = Math.max(...ordered[ordered.length - 1][1].map(({ y }) => y));
+  if (last <= limit) return ordered;
+  const start = Math.min(first, limit - gap * (rows.length - 1));
+  return ordered.map(([fraction, row]) => [fraction, row.map(({ x, y }) => ({
+    x, y: start + (limit - start) * ((y - first) / (last - first)),
+  }))]);
 }
 
 export function poseFromLandmarks(points: readonly Landmark[], photo: ReturnType<typeof photoFrame>): Pose | null {
@@ -62,7 +92,7 @@ export function poseForGarment(pose: Pose, category: TryOnCategory): Pose | null
   return { ...pose, hips: [add(pose.hips[0], offset), add(pose.hips[1], offset)] };
 }
 
-function torsoRows(pose: Pose, shape: GarmentShape): [number, Point[]][] {
+function torsoRows(pose: Pose, shape: GarmentShape): Row[] {
   const shoulder = middle(pose.shoulders), hip = middle(pose.hips);
   const torso = sub(hip, shoulder);
   const shoulderWidth = length(sub(pose.shoulders[1], pose.shoulders[0]));
@@ -87,14 +117,13 @@ function torsoRows(pose: Pose, shape: GarmentShape): [number, Point[]][] {
     const lengthBelowHip = knee && knee.y > hip.y ? Math.min(length(torso) * 1.3, (knee.y - hip.y) * .88) : length(torso) * .98;
     const hem = add(hip, times(torso, lengthBelowHip / length(torso)));
     const hemAxis = mix(hipAxis, { x: 1, y: 0 }, .65);
-    const lower = row(1.22, hipWidth * .35, hipWidth * .7);
     const hemRow = [-.8, -.4, 0, .4, .8].map((x) => add(hem, times(hemAxis, x * hipWidth)));
     return [
       [0, row(-.045, shoulderWidth * .36, shoulderWidth * (longSleeve ? .86 : .62))],
       [.28, row(.33, shoulderWidth * .31, shoulderWidth * .66, longSleeve)],
       [.53, row(.74, hipWidth * .29, hipWidth * .55, longSleeve)],
-      [.76, lower],
-      [1, spaceRow(lower, hemRow)],
+      [.76, row(1.22, hipWidth * .35, hipWidth * .7)],
+      [1, hemRow],
     ];
   }
   return [
@@ -106,7 +135,7 @@ function torsoRows(pose: Pose, shape: GarmentShape): [number, Point[]][] {
   ];
 }
 
-function lowerRows(pose: Pose, trousers: boolean): [number, Point[]][] {
+function lowerRows(pose: Pose, trousers: boolean): { rows: Row[]; bottom: number } {
   const hips = middle(pose.hips);
   const across = sub(pose.hips[1], pose.hips[0]);
   const hipWidth = length(across);
@@ -120,39 +149,30 @@ function lowerRows(pose: Pose, trousers: boolean): [number, Point[]][] {
     ? pose.ankles : knees.map((point, i) => add(point, sub(point, pose.hips[i]))) as Pair;
   const band = (center: Point, width: number) => [-1, -.5, 0, .5, 1].map((x) => add(center, times(axis, width * x)));
   const legs = (pair: Pair, width: number) => {
-    const [first, second] = pair[0].x <= pair[1].x ? pair : [pair[1], pair[0]];
-    const center = middle(pair);
-    const left = { ...first, x: Math.min(first.x, center.x - 1) };
-    const right = { ...second, x: Math.max(second.x, center.x + 1) };
-    return [add(left, times(axis, -width)), left, center, right, add(right, times(axis, width))];
+    const [left, right] = pair[0].x <= pair[1].x ? pair : [pair[1], pair[0]];
+    return [add(left, times(axis, -width)), left, middle(pair), right, add(right, times(axis, width))];
   };
   if (trousers) {
     const kneeWidth = Math.max(hipWidth * .20, length(sub(knees[1], knees[0])) * .14);
-    const hipRow = band(hips, hipWidth * .83);
-    const kneeRow = spaceRow(hipRow, legs(knees, kneeWidth));
-    const ankleRow = legs(ankles, kneeWidth * .78);
-    const spacedAnkles = spaceRow(kneeRow, ankleRow);
-    const cuffLimit = Math.max(ankles[0].y, ankles[1].y) + 8;
-    const cuffRow = spacedAnkles.every(({ y }) => y <= cuffLimit) ? spacedAnkles
-      : spaceRow(kneeRow, ankleRow.map(({ x }) => ({ x, y: middle(ankles).y })))
-        .map(({ x, y }) => ({ x, y: Math.min(y, cuffLimit) }));
-    return [
+    return { bottom: Math.max(ankles[0].y, ankles[1].y) + 8, rows: [
       [0, band(waist, hipWidth * .75)],
-      [.22, hipRow],
-      [.56, kneeRow],
-      [1, cuffRow],
-    ];
+      [.22, band(hips, hipWidth * .83)],
+      [.56, legs(knees, kneeWidth)],
+      [1, legs(ankles, kneeWidth * .78)],
+    ] };
   }
-  return [
+  return { bottom: frame.height, rows: [
     [0, band(waist, hipWidth * .69)],
     [.25, band(hips, hipWidth * .79)],
     [.65, band(mix(hips, middle(knees), .48), hipWidth * .92)],
     [1, band(mix(hips, middle(knees), .92), hipWidth * 1.06)],
-  ];
+  ] };
 }
 
 export function garmentMesh(pose: Pose, shape: GarmentShape, art: { width: number; height: number }, placement: Placement, defaults: Placement): Mesh {
-  const rows = shape === "trousers" || shape === "skirt" ? lowerRows(pose, shape === "trousers") : torsoRows(pose, shape);
+  const guide = shape === "trousers" || shape === "skirt"
+    ? lowerRows(pose, shape === "trousers") : { rows: torsoRows(pose, shape), bottom: frame.height };
+  const rows = normalizeRows(guide.rows, guide.bottom);
   const pivot = middle(pose.hips);
   const move = (point: Point) => add(mix(pivot, point, placement.scale / 100), {
     x: (placement.x - defaults.x) * frame.width / 100, y: (placement.y - defaults.y) * frame.height / 100,

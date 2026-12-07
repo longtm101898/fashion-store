@@ -27,7 +27,7 @@ function photoContext() {
 function warp(context: CanvasRenderingContext2D, layer: PoseLayer, pose: Pose, placement: Placement) {
   for (const { source, target } of garmentMesh(pose, layer.shape, layer.art, placement, defaultPlacement(layer.category))) {
     const transform = triangleTransform(source, target);
-    if (!transform || transform[0] * transform[3] - transform[1] * transform[2] <= 0) continue;
+    if (!transform) continue;
     const center = target.reduce((sum, point) => ({ x: sum.x + point.x / 3, y: sum.y + point.y / 3 }), { x: 0, y: 0 });
     const bleed = (point: Point): [number, number] => {
       const dx = point.x - center.x, dy = point.y - center.y;

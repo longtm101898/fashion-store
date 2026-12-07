@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { defaultPlacement, photoFrame } from "./fitting-overlay";
+import type { GarmentShape, TryOnCategory } from "./catalog";
+import { defaultPlacement, frame, photoFrame } from "./fitting-overlay";
 import { garmentMesh, poseForGarment, poseFromLandmarks, triangleTransform, type Landmark, type Point } from "./fitting-pose";
 
 function standing() {
@@ -69,6 +70,61 @@ describe("landmark anchors", () => {
 });
 
 describe("garment warp", () => {
+  const categories = {
+    blazer: "tops", shirt: "tops", tee: "tops", trousers: "bottoms", skirt: "bottoms",
+    dress: "one-pieces", wrap: "one-pieces",
+  } satisfies Record<GarmentShape, TryOnCategory>;
+
+  it.each(Object.entries(categories) as [GarmentShape, TryOnCategory][])(
+    "keeps %s mesh cells ordered, in-frame and facing forward across varied poses", (shape, category) => {
+      let seed = 64103;
+      function random() {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 2 ** 32;
+      }
+      const placement = defaultPlacement(category);
+      let fitted = 0;
+      let clipped = 0;
+      for (let i = 0; i < 500; i++) {
+        const points = standing();
+        for (const index of [11, 12, 13, 14, 23, 24, 25, 26, 27, 28]) {
+          points[index].x += (random() - .5) * .55;
+          points[index].y += (random() - .5) * .32;
+        }
+        if (i % 3 === 0) [points[27].x, points[28].x] = [points[28].x, points[27].x];
+        if (i % 5 === 0) points[27].x = points[28].x + .001;
+        const photo = photoFrame({ width: 720, height: i % 2 ? 900 : 1500 + 1100 * random() });
+        const pose = poseFromLandmarks(points, photo);
+        const fit = pose && poseForGarment(pose, category);
+        if (!fit) continue;
+        fitted++;
+        if (fit !== pose) clipped++;
+        const cells = garmentMesh(fit, shape, { width: 200, height: 300 }, placement, placement);
+        const grid = new Map<number, Map<number, Point>>();
+        for (const { source, target } of cells) {
+          const [a, b, c, d] = triangleTransform(source, target)!;
+          expect(a * d - b * c).toBeGreaterThan(0);
+          source.forEach(({ x, y }, j) => {
+            if (!grid.has(y)) grid.set(y, new Map());
+            grid.get(y)!.set(x, target[j]);
+          });
+        }
+        const rows = [...grid].sort(([a], [b]) => a - b)
+          .map(([, points]) => [...points].sort(([a], [b]) => a - b).map(([, point]) => point));
+        rows.forEach((row, y) => row.forEach((point, x) => {
+          expect(point.x).toBeGreaterThanOrEqual(0);
+          expect(point.x).toBeLessThanOrEqual(frame.width);
+          expect(point.y).toBeGreaterThanOrEqual(0);
+          expect(point.y).toBeLessThanOrEqual(frame.height);
+          if (x) expect(point.x).toBeGreaterThan(row[x - 1].x);
+          if (y) expect(point.y).toBeGreaterThan(rows[y - 1][x].y);
+        }));
+      }
+      expect(fitted).toBeGreaterThan(100);
+      if (category === "tops") expect(clipped).toBeGreaterThan(5);
+    },
+  );
+
   it("keeps the cuffs close to staggered ankles below a wide stance", () => {
     const pose = poseFromLandmarks(standing(), bounds)!;
     pose.knees = [{ x: 90, y: 760 }, { x: 490, y: 760 }];
