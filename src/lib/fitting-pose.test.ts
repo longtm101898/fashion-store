@@ -38,9 +38,19 @@ describe("landmark anchors", () => {
     const chestCrop = photoFrame({ width: 720, height: 2700 });
     const pose = poseFromLandmarks(points, chestCrop)!;
     expect(pose).not.toBeNull();
-    expect(poseForGarment(pose, "tops")?.hips[0].y).toBeLessThanOrEqual(900);
+    expect(poseForGarment(pose, "tops")?.hips[0].y).toBeGreaterThan(frame.height);
     expect(poseForGarment(pose, "bottoms")).toBeNull();
     expect(poseForGarment(pose, "one-pieces")).toBeNull();
+  });
+
+  it("infers hips for a top when only the shoulders are detected", () => {
+    const points = standing();
+    points[23].visibility = points[24].visibility = 0;
+    const pose = poseFromLandmarks(points, bounds);
+    expect(pose).not.toBeNull();
+    expect(poseForGarment(pose!, "tops")?.hips[0].y).toBeGreaterThan(pose!.shoulders[0].y + 100);
+    expect(poseForGarment(pose!, "bottoms")).toBeNull();
+    expect(poseForGarment(pose!, "one-pieces")).toBeNull();
   });
 
   it("uses screen order for both sides and maps the photo's crop consistently", () => {
@@ -76,7 +86,7 @@ describe("garment warp", () => {
   } satisfies Record<GarmentShape, TryOnCategory>;
 
   it.each(Object.entries(categories) as [GarmentShape, TryOnCategory][])(
-    "keeps %s mesh cells ordered, in-frame and facing forward across varied poses", (shape, category) => {
+    "keeps %s mesh cells ordered and facing forward across varied poses", (shape, category) => {
       let seed = 64103;
       function random() {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -98,7 +108,7 @@ describe("garment warp", () => {
         const fit = pose && poseForGarment(pose, category);
         if (!fit) continue;
         fitted++;
-        if (fit !== pose) clipped++;
+        if (fit.hips[0].y > frame.height || fit.hips[1].y > frame.height) clipped++;
         const cells = garmentMesh(fit, shape, { width: 200, height: 300 }, placement, placement);
         const grid = new Map<number, Map<number, Point>>();
         for (const { source, target } of cells) {
@@ -112,16 +122,37 @@ describe("garment warp", () => {
         const rows = [...grid].sort(([a], [b]) => a - b)
           .map(([, points]) => [...points].sort(([a], [b]) => a - b).map(([, point]) => point));
         rows.forEach((row, y) => row.forEach((point, x) => {
-          expect(point.x).toBeGreaterThanOrEqual(0);
-          expect(point.x).toBeLessThanOrEqual(frame.width);
-          expect(point.y).toBeGreaterThanOrEqual(0);
-          expect(point.y).toBeLessThanOrEqual(frame.height);
+          expect(Number.isFinite(point.x) && Number.isFinite(point.y)).toBe(true);
           if (x) expect(point.x).toBeGreaterThan(row[x - 1].x);
           if (y) expect(point.y).toBeGreaterThan(rows[y - 1][x].y);
         }));
       }
       expect(fitted).toBeGreaterThan(100);
       if (category === "tops") expect(clipped).toBeGreaterThan(5);
+    },
+  );
+
+  it.each([["blazer", "tops", 280], ["trousers", "bottoms", 840]] as const)(
+    "keeps %s at the same scale when the frame clips the lower anchors", (shape, category, anchorY) => {
+      const placement = defaultPlacement(category);
+      const art = { width: 200, height: 300 };
+      for (let offset = 0; offset <= 40; offset += 4) {
+        const points = standing();
+        points[11].y += offset / 2000;
+        points[12].y -= offset / 3000;
+        const pose = poseFromLandmarks(points, bounds)!;
+        const cropped = { ...bounds, y: bounds.y + frame.height - (anchorY + offset) };
+        const cut = poseForGarment(poseFromLandmarks(points, cropped)!, category)!;
+        const originalMesh = garmentMesh(pose, shape, art, placement, placement);
+        const croppedMesh = garmentMesh(cut, shape, art, placement, placement);
+        expect(Math.max(...croppedMesh.flatMap(({ target }) => target.map(({ y }) => y)))).toBeGreaterThan(frame.height);
+        croppedMesh.forEach(({ target }, i) => {
+          target.forEach(({ x, y }, j) => {
+            expect(x).toBeCloseTo(originalMesh[i].target[j].x);
+            expect(y - cropped.y + bounds.y).toBeCloseTo(originalMesh[i].target[j].y);
+          });
+        });
+      }
     },
   );
 
