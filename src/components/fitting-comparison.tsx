@@ -23,6 +23,9 @@ export function Comparison({ preview, failed, copy, locale, originalAlt }: {
   const category = active ?? preview?.layers.at(-1)?.category;
   const placement = category ? placements[category] : undefined;
   const ready = !!preview && !failed;
+  const fitted = preview?.fitted?.poses;
+  const poseNote = !fitted ? copy.poseFallback
+    : preview.layers.every(({ category }) => fitted[category]) ? copy.poseFitted : copy.posePartial;
 
   useLayoutEffect(() => {
     if (preview && before.current) before.current.getContext("2d")!.drawImage(preview.original, 0, 0);
@@ -45,7 +48,7 @@ export function Comparison({ preview, failed, copy, locale, originalAlt }: {
 
   return <div className="fitting-comparison">
     <p className="fitting-note fitting-frame-status" role="status" aria-live="polite" tabIndex={ready ? -1 : 0}>
-      {failed ? copy.frameError : ready ? `${copy.frameReady} ${preview.fitted ? copy.poseFitted : copy.poseFallback}` : copy.frameLoading}
+      {failed ? copy.frameError : ready ? `${copy.frameReady} ${poseNote}` : copy.frameLoading}
     </p>
     <div className="fitting-comparison-labels" aria-hidden="true">
       <span>{editing ? "" : copy.before}</span><span>{copy.afterLabel}</span>

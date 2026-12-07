@@ -1,4 +1,4 @@
-import type { GarmentShape } from "./catalog";
+import type { GarmentShape, TryOnCategory } from "./catalog";
 import { frame, type photoFrame, type Placement } from "./fitting-overlay";
 
 export type Point = { x: number; y: number };
@@ -15,6 +15,7 @@ const mix = (a: Point, b: Point, progress: number) => add(a, times(sub(b, a), pr
 const middle = (pair: Pair) => mix(...pair, .5);
 const length = (p: Point) => Math.hypot(p.x, p.y);
 const project = (point: Point, axis: Point) => point.x * axis.x + point.y * axis.y;
+const inFrame = ({ x, y }: Point) => x >= 0 && x <= frame.width && y >= 0 && y <= frame.height;
 
 function spaceRow(above: Point[], below: Point[]): Point[] {
   const yAt = (left: Point, right: Point, x: number) =>
@@ -40,13 +41,25 @@ export function poseFromLandmarks(points: readonly Landmark[], photo: ReturnType
   const shoulders = pair(11, .5);
   const hips = pair(23, .5);
   if (!shoulders || !hips) return null;
-  const inFrame = ({ x, y }: Point) => x >= 0 && x <= frame.width && y >= 0 && y <= frame.height;
-  if (!inFrame(middle(shoulders)) || !inFrame(middle(hips))) return null;
+  if (!inFrame(middle(shoulders)) && !inFrame(middle(hips))) return null;
   const across = sub(shoulders[1], shoulders[0]);
   const torso = sub(middle(hips), middle(shoulders));
   if (length(across) < 32 || torso.y < 55 || across.x < length(across) * .5
     || hips[0].x >= hips[1].x) return null;
   return { shoulders, hips, elbows: pair(13, .45), knees: pair(25, .42), ankles: pair(27, .42) };
+}
+
+export function poseForGarment(pose: Pose, category: TryOnCategory): Pose | null {
+  const shoulder = middle(pose.shoulders), hip = middle(pose.hips);
+  if (category !== "bottoms" && !inFrame(shoulder)) return null;
+  if (inFrame(hip)) return pose;
+  if (category !== "tops") return null;
+  const delta = sub(hip, shoulder);
+  const end = Math.min(1,
+    hip.x < 0 ? -shoulder.x / delta.x : hip.x > frame.width ? (frame.width - shoulder.x) / delta.x : 1,
+    hip.y > frame.height ? (frame.height - shoulder.y) / delta.y : 1);
+  const offset = sub(mix(shoulder, hip, end), hip);
+  return { ...pose, hips: [add(pose.hips[0], offset), add(pose.hips[1], offset)] };
 }
 
 function torsoRows(pose: Pose, shape: GarmentShape): [number, Point[]][] {

@@ -6,7 +6,7 @@ import type { PoseLayer } from "./fitting-pose-painter";
 export type Preview = {
   original: HTMLCanvasElement;
   layers: (PoseLayer & { choice: GarmentChoice })[];
-  fitted?: { pose: Pose; light: Uint8Array; paint: typeof import("./fitting-pose-painter").paintFitted };
+  fitted?: { poses: Partial<Record<TryOnCategory, Pose>>; light: Uint8Array; paint: typeof import("./fitting-pose-painter").paintFitted };
 };
 
 const posesByPhoto = new WeakMap<{ src: string }, Pose>();
@@ -73,7 +73,7 @@ export async function preparePreview(selected: { src: string }, outfit: Outfit, 
   original.getContext("2d")!.drawImage(photo, bounds.x, bounds.y, bounds.width, bounds.height);
   const preview: Preview = { original, layers };
   try {
-    const [{ detectLandmarks }, { poseFromLandmarks }, { shadeMap, paintFitted }] = await Promise.all([
+    const [{ detectLandmarks }, { poseForGarment, poseFromLandmarks }, { shadeMap, paintFitted }] = await Promise.all([
       import("./fitting-pose-detector"), import("./fitting-pose"), import("./fitting-pose-painter"),
     ]);
     signal.throwIfAborted();
@@ -85,7 +85,12 @@ export async function preparePreview(selected: { src: string }, outfit: Outfit, 
     }
     if (pose) {
       posesByPhoto.set(selected, pose);
-      preview.fitted = { pose, light: shadeMap(original), paint: paintFitted };
+      const poses: Partial<Record<TryOnCategory, Pose>> = {};
+      for (const { category } of layers) {
+        const fit = poseForGarment(pose, category);
+        if (fit) poses[category] = fit;
+      }
+      if (Object.keys(poses).length) preview.fitted = { poses, light: shadeMap(original), paint: paintFitted };
     }
   } catch {
     signal.throwIfAborted();
@@ -99,15 +104,26 @@ export function paintPreview(target: HTMLCanvasElement, preview: Preview, placem
   context.clearRect(0, 0, frame.width, frame.height);
   context.drawImage(preview.original, 0, 0);
   if (preview.fitted) {
-    const { paint, pose, light } = preview.fitted;
-    paint(context, preview.layers, pose, light, placements);
+    const { paint, poses, light } = preview.fitted;
+    if (preview.layers.every(({ category }) => poses[category])) {
+      paint(context, preview.layers, poses, light, placements);
+    } else {
+      for (const layer of preview.layers) {
+        if (poses[layer.category]) paint(context, [layer], poses, light, placements);
+        else paintAnchored(context, [layer], placements);
+      }
+    }
     return;
   }
+  paintAnchored(context, preview.layers, placements);
+}
+
+function paintAnchored(context: CanvasRenderingContext2D, layers: PoseLayer[], placements: Record<TryOnCategory, Placement>) {
   context.save();
   context.shadowColor = "rgba(33, 29, 25, .27)";
   context.shadowBlur = 9;
   context.shadowOffsetY = 5;
-  for (const { category, art } of preview.layers) {
+  for (const { category, art } of layers) {
     const rect = layerRect(category, art, placements[category]);
     context.drawImage(art, rect.x, rect.y, rect.width, rect.height);
   }

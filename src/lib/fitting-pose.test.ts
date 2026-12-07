@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultPlacement, photoFrame } from "./fitting-overlay";
-import { garmentMesh, poseFromLandmarks, triangleTransform, type Landmark, type Point } from "./fitting-pose";
+import { garmentMesh, poseForGarment, poseFromLandmarks, triangleTransform, type Landmark, type Point } from "./fitting-pose";
 
 function standing() {
   const points = Array.from({ length: 33 }, (): Landmark => ({ x: 0, y: 0, visibility: 0 }));
@@ -28,6 +28,18 @@ describe("landmark anchors", () => {
   it("accepts a torso still visible when one shoulder is clipped", () => {
     const wide = photoFrame({ width: 2400, height: 900 });
     expect(poseFromLandmarks(standing(), wide)).not.toBeNull();
+  });
+
+  it("accepts visible shoulders for a top but not a dress or bottoms when the hips are cropped", () => {
+    const points = standing();
+    points[23].y += .08;
+    points[24].y += .08;
+    const chestCrop = photoFrame({ width: 720, height: 2700 });
+    const pose = poseFromLandmarks(points, chestCrop)!;
+    expect(pose).not.toBeNull();
+    expect(poseForGarment(pose, "tops")?.hips[0].y).toBeLessThanOrEqual(900);
+    expect(poseForGarment(pose, "bottoms")).toBeNull();
+    expect(poseForGarment(pose, "one-pieces")).toBeNull();
   });
 
   it("uses screen order for both sides and maps the photo's crop consistently", () => {

@@ -47,9 +47,12 @@ function warp(context: CanvasRenderingContext2D, layer: PoseLayer, pose: Pose, p
   }
 }
 
-export function paintFitted(context: CanvasRenderingContext2D, layers: PoseLayer[], pose: Pose, light: Uint8Array, placements: Record<TryOnCategory, Placement>) {
+export function paintFitted(context: CanvasRenderingContext2D, layers: PoseLayer[], poses: Partial<Record<TryOnCategory, Pose>>, light: Uint8Array, placements: Record<TryOnCategory, Placement>) {
   const overlay = photoContext();
-  for (const layer of layers) warp(overlay, layer, pose, placements[layer.category]);
+  for (const layer of layers) {
+    const pose = poses[layer.category];
+    if (pose) warp(overlay, layer, pose, placements[layer.category]);
+  }
   const shaded = overlay.getImageData(0, 0, frame.width, frame.height);
   for (let i = 0; i < light.length; i++) {
     const p = i * 4;
