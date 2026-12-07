@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-const site = new URL(process.env.SITE_URL ?? "http://127.0.0.1:3029").origin;
+const configuredSite = process.env.SITE_URL?.trim();
+const site = new URL(configuredSite
+  ? configuredSite.includes("://") ? configuredSite : `https://${configuredSite}`
+  : "http://127.0.0.1:3029").origin;
 const product = "/shop/brick-blazer";
 
 test("localized product pages expose matching offers, canonical URLs and social metadata", async ({ page, request }) => {

@@ -15,7 +15,7 @@ export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
 
-export const metadata = { metadataBase: new URL(siteOrigin) };
+export const metadata = { metadataBase: siteOrigin ? new URL(siteOrigin) : undefined };
 
 export default async function LocaleLayout({ children, params }: { children: ReactNode; params: LocaleParams }) {
   const { locale } = await params;

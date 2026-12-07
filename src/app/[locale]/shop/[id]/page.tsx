@@ -29,10 +29,11 @@ export default async function ProductPage({ params }: Props) {
   if (!isLocale(locale) || !product) notFound();
   const copy = getCommerceCopy(locale);
   const dictionary = getDictionary(locale);
+  const structuredData = productStructuredData(product, locale);
 
   return (
     <main className="commerce-page product-page section-shell" id="content" tabIndex={-1}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productStructuredData(product, locale)).replace(/</g, "\\u003c") }} />
+      {structuredData && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />}
       <nav className="breadcrumbs" aria-label={dictionary.menu}>
         <Link href={`/${locale}`}>{dictionary.home}</Link><span aria-hidden="true">/</span>
         <Link href={`/${locale}/shop`}>{dictionary.shop}</Link><span aria-hidden="true">/</span>

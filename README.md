@@ -22,7 +22,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-SEO URLs use `SITE_URL` at build time. It defaults to `http://127.0.0.1:3029` for the local production preview; set it to the public origin when building for another host. The sitemap only lists storefront pages; cart, checkout and confirmation are marked `noindex`.
+SEO URLs use `SITE_URL` at build time. Set it to the public origin or hostname (which defaults to HTTPS). If unset or blank, it defaults to `http://127.0.0.1:3029` for local preview. An invalid value produces a build warning and omits metadata that needs a public origin. The sitemap only lists storefront pages; cart, checkout and confirmation are marked `noindex`.
 
 ## Preview scope
 

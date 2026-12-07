@@ -10,17 +10,21 @@ const socialAlt = {
   en: "ltm · Brick-red blazer illustration from the Everyday Shapes collection",
 } as const;
 
-export const siteOrigin = new URL(process.env.SITE_URL ?? "http://127.0.0.1:3029").origin;
+export const siteOrigin = process.env.SITE_URL ?? "http://127.0.0.1:3029";
 export const localizedPath = (locale: Locale, path = "") => `/${locale}${path}`;
-export const absoluteUrl = (path: string) => new URL(path, siteOrigin).href;
+export const absoluteUrl = (path: string) => siteOrigin ? new URL(path, siteOrigin).href : undefined;
 
 export function languageAlternates(path: string) {
-  return { vi: absoluteUrl(localizedPath("vi", path)), en: absoluteUrl(localizedPath("en", path)), "x-default": absoluteUrl(localizedPath(defaultLocale, path)) };
+  if (!siteOrigin) return undefined;
+  const vi = new URL(localizedPath("vi", path), siteOrigin).href;
+  const en = new URL(localizedPath("en", path), siteOrigin).href;
+  return { vi, en, "x-default": defaultLocale === "vi" ? vi : en };
 }
 
 export function storefrontMetadata(locale: Locale, path: string, title: string, description: string): Metadata {
   const url = absoluteUrl(localizedPath(locale, path));
   const image = absoluteUrl("/social/ltm-collection.jpg");
+  if (!url || !image) return { title, description };
   return {
     title, description,
     alternates: { canonical: url, languages: languageAlternates(path) },
@@ -39,6 +43,7 @@ export function productDescription(product: Product, locale: Locale) {
 
 export function productStructuredData(product: Product, locale: Locale) {
   const url = absoluteUrl(localizedPath(locale, `/shop/${product.id}`));
+  if (!url) return null;
   const currency = currencyDefaults[locale];
   return {
     "@context": "https://schema.org",
@@ -56,6 +61,7 @@ export function storefrontSitemap() {
   const paths = ["", "/shop", fittingPath, ...catalog.map(({ id }) => `/shop/${id}`)];
   return paths.flatMap((path) => {
     const languages = languageAlternates(path);
+    if (!languages) return [];
     return locales.map((locale) => ({ url: languages[locale], alternates: { languages } }));
   });
 }
