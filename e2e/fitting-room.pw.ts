@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { request as httpRequest } from "node:http";
+import { scrollAtHeadingMount } from "./scroll-landing";
 
 test("the try-on API rejects oversized JSON with or without a declared length", async ({ request, baseURL }) => {
   const response = await request.post("/api/try-on", { data: { extra: "x".repeat(512) } });
@@ -116,4 +117,18 @@ test("replacement validation and a running try-on cannot overlap", async ({ page
   await expect(page.getByRole("button", { name: "Open camera" })).toBeDisabled();
   await expect(page.getByRole("slider", { name: "Reveal sample result" })).toBeVisible({ timeout: 10000 });
   await expect(upload).toBeEnabled();
+});
+
+test("the fitting room drawer opens the bag at the top on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en/fitting-room?product=brick-blazer");
+  await page.getByRole("checkbox", { name: /I agree/ }).check();
+  await page.getByRole("button", { name: "Use sample model" }).click();
+  await page.getByRole("button", { name: "Start mock try-on" }).click();
+  await page.getByRole("combobox", { name: "Select a size : Relaxed blazer" }).selectOption("M", { timeout: 10000 });
+  await page.getByRole("button", { name: "Add to bag : Relaxed blazer" }).click();
+  const viewBag = page.getByRole("dialog", { name: "Bag" }).getByRole("link", { name: "View bag" });
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  const [landing] = await Promise.all([scrollAtHeadingMount(page, "Your bag."), viewBag.click()]);
+  expect(landing).toBe(0);
 });
