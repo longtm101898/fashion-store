@@ -64,7 +64,21 @@ test("a personal upload only sends its hash and is cleared when consent is withd
   await upload.setInputFiles({ name: "fake.jpg", mimeType: "image/jpeg", buffer: Buffer.from("not a photo") });
   await expect(alert).toHaveText("Choose a valid JPG, PNG or WebP image.");
   await upload.setInputFiles("public/fitting-room/model-before.webp");
-  await expect(page.locator(".fitting-photo-token img")).toHaveAttribute("src", /^blob:/);
+  const photo = page.locator(".fitting-photo-token img");
+  await expect(photo).toHaveAttribute("src", /^blob:/);
+  const original = (await photo.getAttribute("src"))!;
+  await upload.setInputFiles({ name: "invalid.png", mimeType: "image/png", buffer: Buffer.from("not a photo") });
+  await expect(alert).toHaveText("Choose a valid JPG, PNG or WebP image.");
+  await expect(photo).toHaveAttribute("src", original);
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.resolve(new MediaStream());
+  });
+  const camera = page.getByRole("button", { name: "Open camera" });
+  await camera.click();
+  await expect(camera).toHaveAttribute("aria-expanded", "true");
+  await camera.click();
+  await expect(camera).toHaveAttribute("aria-expanded", "false");
+  await expect(photo).toHaveAttribute("src", original);
 
   const sent = page.waitForRequest((request) => request.url().endsWith("/api/try-on") && request.method() === "POST");
   await page.getByRole("button", { name: "Start mock try-on" }).click();
