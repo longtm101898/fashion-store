@@ -107,16 +107,24 @@ function lowerRows(pose: Pose, trousers: boolean): [number, Point[]][] {
     ? pose.ankles : knees.map((point, i) => add(point, sub(point, pose.hips[i]))) as Pair;
   const band = (center: Point, width: number) => [-1, -.5, 0, .5, 1].map((x) => add(center, times(axis, width * x)));
   const legs = (pair: Pair, width: number) => {
-    const left = pair[0], right = pair[1];
-    return [add(left, times(axis, -width)), left, middle(pair), right, add(right, times(axis, width))];
+    const [first, second] = pair[0].x <= pair[1].x ? pair : [pair[1], pair[0]];
+    const center = middle(pair);
+    const left = { ...first, x: Math.min(first.x, center.x - 1) };
+    const right = { ...second, x: Math.max(second.x, center.x + 1) };
+    return [add(left, times(axis, -width)), left, center, right, add(right, times(axis, width))];
   };
-  const kneeWidth = Math.max(hipWidth * .20, length(sub(knees[1], knees[0])) * .14);
-  return trousers ? [
-    [0, band(waist, hipWidth * .75)],
-    [.22, band(hips, hipWidth * .83)],
-    [.56, legs(knees, kneeWidth)],
-    [1, legs(ankles, kneeWidth * .78)],
-  ] : [
+  if (trousers) {
+    const kneeWidth = Math.max(hipWidth * .20, length(sub(knees[1], knees[0])) * .14);
+    const hipRow = band(hips, hipWidth * .83);
+    const kneeRow = spaceRow(hipRow, legs(knees, kneeWidth));
+    return [
+      [0, band(waist, hipWidth * .75)],
+      [.22, hipRow],
+      [.56, kneeRow],
+      [1, spaceRow(kneeRow, legs(ankles, kneeWidth * .78))],
+    ];
+  }
+  return [
     [0, band(waist, hipWidth * .69)],
     [.25, band(hips, hipWidth * .79)],
     [.65, band(mix(hips, middle(knees), .48), hipWidth * .92)],

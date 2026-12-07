@@ -57,6 +57,19 @@ describe("landmark anchors", () => {
 });
 
 describe("garment warp", () => {
+  it.each(["crossed", "overlapping"])("keeps trousers triangles oriented with %s ankles", (position) => {
+    const pose = poseFromLandmarks(standing(), bounds)!;
+    const [left, right] = pose.ankles!;
+    pose.ankles = position === "crossed"
+      ? [right, left] : [{ ...left, x: right.x }, right];
+    const placement = defaultPlacement("bottoms");
+    const mesh = garmentMesh(pose, "trousers", { width: 200, height: 300 }, placement, placement);
+    for (const { source, target } of mesh) {
+      const [a, b, c, d] = triangleTransform(source, target)!;
+      expect(a * d - b * c).toBeGreaterThan(0);
+    }
+  });
+
   it.each(["dress", "wrap"] as const)("keeps the %s hem below the preceding row with seated knees", (shape) => {
     const pose = poseFromLandmarks(standing(), bounds)!;
     pose.knees = pose.hips.map(({ x, y }) => ({ x, y: y + 8 })) as typeof pose.hips;
