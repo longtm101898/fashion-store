@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 640">
+  <style>.stitch{fill:none;stroke:#d7c9b3;stroke-width:2;stroke-opacity:.74}</style>
+  <defs>
+    <radialGradient id="paper" cx=".45" cy=".35" r=".75"><stop stop-color="#ede7dc"/><stop offset="1" stop-color="#E4DAC9"/></radialGradient>
+    <linearGradient id="fabric" x2="1" y2=".85"><stop stop-color="#d7c9b3"/><stop offset=".48" stop-color="#C8B495"/><stop offset="1" stop-color="#827561"/></linearGradient>
+    <linearGradient id="fold" x2="1" y2="1"><stop stop-color="#d7c9b3"/><stop offset="1" stop-color="#C8B495"/></linearGradient>
+    <filter id="shadow" x="-.25" y="-.25" width="1.5" height="1.55"><feDropShadow dx="10" dy="15" stdDeviation="13" flood-color="#211d19" flood-opacity=".22"/></filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="3" seed="11" stitchTiles="stitch"/></filter>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#paper)"/>
+  <rect width="100%" height="100%" filter="url(#grain)" opacity=".055"/>
+
+  <g transform="translate(37 109) scale(.85)" filter="url(#shadow)" style="--deep:#827561;--light:#d7c9b3">
+    <path d="M194 37q46 21 93-1l32 25 61 27q17 7 26 42l38 251-64 16-36-166 14 218q-52 18-117 8-62 11-118-8l13-217-36 165-63-16 39-249q5-31 24-43l64-29z" fill="url(#fabric)" stroke="#827561" stroke-width="2.5"/>
+    <path d="M195 37q45 20 92-1l-5 28-43 43-42-43z" fill="var(--deep)"/><path d="m194 31-20 20-15 50 51 31-30 18 59 88V106zM287 30l22 20 15 53-53 30 29 17-61 88V106z" fill="url(#fold)" stroke="var(--deep)" stroke-width="2"/><path d="m149 283 70 2-2 24-69-1zm115 2 67-2 1 25-69 1z" fill="var(--deep)" fill-opacity=".48"/><path d="M239 235v220M132 112q20 39 8 120m207-120q-18 25-7 119M41 359l63 15m274 0 62-15M125 426q45 14 109 9m13 1q50 6 108-10M198 43q42 20 85 0M181 55l-13 43 52 32m79-75 16 43-52 32" class="stitch"/><g fill="var(--light)" stroke="var(--deep)" stroke-width="2"><circle cx="255" cy="255" r="4"/><circle cx="255" cy="317" r="4"/><circle cx="255" cy="378" r="4"/></g>
+  </g>
+</svg>
