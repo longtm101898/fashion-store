@@ -45,6 +45,7 @@ test("PDP deep-links to fitting room; a consented sample can be compared and add
   await slider.focus();
   await page.keyboard.press("ArrowRight");
   await expect(slider).toHaveValue("51");
+  await expect(slider).toHaveAttribute("aria-valuetext", "After · Sample: 49%");
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download sample result" }).click();
   expect((await download).suggestedFilename()).toBe("ltm-sample-result.webp");
@@ -56,6 +57,60 @@ test("PDP deep-links to fitting room; a consented sample can be compared and add
   await page.getByRole("button", { name: "Remove sample" }).click();
   await expect(slider).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start mock try-on" })).toBeDisabled();
+});
+
+test("the comparison waits for both images and can be dragged or adjusted with the keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let release: () => void = () => {};
+  const hold = new Promise<void>((resolve) => { release = resolve; });
+  await page.route((url) => url.searchParams.get("url") === "/fitting-room/model-after.webp", async (route) => {
+    await hold;
+    await route.continue();
+  });
+
+  await page.goto("/en/fitting-room?product=brick-blazer");
+  await page.getByRole("checkbox", { name: /I agree/ }).check();
+  await page.getByRole("button", { name: "Use sample model" }).click();
+  await page.getByRole("button", { name: "Start mock try-on" }).click();
+  const slider = page.getByRole("slider", { name: "Reveal sample result" });
+  const after = page.locator(".fitting-after");
+  try {
+    await expect(page.getByText("Loading both sample images…")).toBeVisible();
+    await expect(after).toBeHidden();
+    await expect(slider).toHaveCount(0);
+  } finally {
+    release();
+  }
+
+  await expect(slider).toBeVisible();
+  await expect(after).toHaveCSS("clip-path", "inset(0px 0px 0px 50%)");
+  await slider.focus();
+  await page.keyboard.press("Home");
+  await expect(after).toHaveCSS("clip-path", "inset(0px 0px 0px 0%)");
+  await page.keyboard.press("End");
+  await expect(after).toHaveCSS("clip-path", "inset(0px 0px 0px 100%)");
+
+  const handle = page.locator(".fitting-handle");
+  await handle.scrollIntoViewIfNeeded();
+  const [knob, frame] = await Promise.all([handle.boundingBox(), page.locator(".fitting-split").boundingBox()]);
+  if (!knob || !frame) throw new Error("Comparison handle and frame must be visible");
+  const y = knob.y + knob.height / 2;
+  await page.mouse.move(knob.x + knob.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(frame.x + frame.width / 4, y, { steps: 5 });
+  await page.mouse.up();
+  await expect(slider).toHaveValue(/^(24|25|26)$/);
+});
+
+test("the comparison explains when a sample image fails to load", async ({ page }) => {
+  await page.route((url) => url.searchParams.get("url") === "/fitting-room/model-after.webp", (route) => route.abort());
+  await page.goto("/en/fitting-room?product=brick-blazer");
+  await page.getByRole("checkbox", { name: /I agree/ }).check();
+  await page.getByRole("button", { name: "Use sample model" }).click();
+  await page.getByRole("button", { name: "Start mock try-on" }).click();
+  await expect(page.getByText(/Couldn’t load both sample images/)).toBeVisible();
+  await expect(page.getByRole("slider")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Download sample result" })).toBeVisible();
 });
 
 test("a personal upload only sends its hash and is cleared when consent is withdrawn", async ({ page }) => {
