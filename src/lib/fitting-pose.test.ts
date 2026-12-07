@@ -69,6 +69,20 @@ describe("landmark anchors", () => {
 });
 
 describe("garment warp", () => {
+  it("keeps the cuffs close to staggered ankles below a wide stance", () => {
+    const pose = poseFromLandmarks(standing(), bounds)!;
+    pose.knees = [{ x: 90, y: 760 }, { x: 490, y: 760 }];
+    pose.ankles = [{ x: 346, y: 790 }, { x: 374, y: 835 }];
+    const placement = defaultPlacement("bottoms");
+    const mesh = garmentMesh(pose, "trousers", { width: 200, height: 300 }, placement, placement);
+    const cuffs = mesh.flatMap(({ source, target }) => target.filter((_, i) => source[i].y === 300));
+    expect(Math.max(...cuffs.map(({ y }) => y))).toBeLessThanOrEqual(845);
+    for (const { source, target } of mesh) {
+      const [a, b, c, d] = triangleTransform(source, target)!;
+      expect(a * d - b * c).toBeGreaterThan(0);
+    }
+  });
+
   it.each(["crossed", "overlapping"])("keeps trousers triangles oriented with %s ankles", (position) => {
     const pose = poseFromLandmarks(standing(), bounds)!;
     const [left, right] = pose.ankles!;

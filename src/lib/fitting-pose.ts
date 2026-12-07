@@ -130,11 +130,17 @@ function lowerRows(pose: Pose, trousers: boolean): [number, Point[]][] {
     const kneeWidth = Math.max(hipWidth * .20, length(sub(knees[1], knees[0])) * .14);
     const hipRow = band(hips, hipWidth * .83);
     const kneeRow = spaceRow(hipRow, legs(knees, kneeWidth));
+    const ankleRow = legs(ankles, kneeWidth * .78);
+    const spacedAnkles = spaceRow(kneeRow, ankleRow);
+    const cuffLimit = Math.max(ankles[0].y, ankles[1].y) + 8;
+    const cuffRow = spacedAnkles.every(({ y }) => y <= cuffLimit) ? spacedAnkles
+      : spaceRow(kneeRow, ankleRow.map(({ x }) => ({ x, y: middle(ankles).y })))
+        .map(({ x, y }) => ({ x, y: Math.min(y, cuffLimit) }));
     return [
       [0, band(waist, hipWidth * .75)],
       [.22, hipRow],
       [.56, kneeRow],
-      [1, spaceRow(kneeRow, legs(ankles, kneeWidth * .78))],
+      [1, cuffRow],
     ];
   }
   return [
