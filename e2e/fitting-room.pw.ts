@@ -1,4 +1,24 @@
 import { expect, test } from "@playwright/test";
+import { request as httpRequest } from "node:http";
+
+test("the try-on API rejects oversized JSON with or without a declared length", async ({ request, baseURL }) => {
+  const response = await request.post("/api/try-on", { data: { extra: "x".repeat(512) } });
+  expect(response.status()).toBe(413);
+
+  const status = await new Promise<number | undefined>((resolve, reject) => {
+    const upload = httpRequest(new URL("/api/try-on", baseURL), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Transfer-Encoding": "chunked" },
+    }, (incoming) => {
+      incoming.resume();
+      resolve(incoming.statusCode);
+    });
+    upload.on("error", reject);
+    upload.write(" ".repeat(400));
+    upload.end(" ".repeat(200));
+  });
+  expect(status).toBe(413);
+});
 
 test("PDP deep-links to fitting room; a consented sample can be compared and added to the bag", async ({ page }) => {
   await page.goto("/en/shop/brick-blazer");
