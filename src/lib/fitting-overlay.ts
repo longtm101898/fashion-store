@@ -7,6 +7,13 @@ export type Placement = { x: number; y: number; scale: number };
 export const frame = { width: 720, height: 900 };
 export const scaleRange = { min: 50, max: 180 };
 
+export function photoFrame(photo: { width: number; height: number }) {
+  const scale = Math.max(frame.width / photo.width, frame.height / photo.height);
+  const width = photo.width * scale;
+  const height = photo.height * scale;
+  return { x: (frame.width - width) / 2, y: (frame.height - height) * .38, width, height };
+}
+
 const anchors = {
   tops: { x: 52, y: 56, width: .71, height: .43 },
   bottoms: { x: 52, y: 85, width: .47, height: .37 },

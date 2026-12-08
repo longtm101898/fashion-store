@@ -178,7 +178,7 @@ export function FittingRoom({ locale, initial, initialAlternate }: { locale: Loc
     setCamera(false);
     setRun({ state: "pending" });
     try {
-      const preview = await preparePreview(photo.src, outfit, controller.signal);
+      const preview = await preparePreview(photo, outfit, controller.signal);
       if (controller.signal.aborted) return;
       setRun({ state: "done", preview });
     } catch {

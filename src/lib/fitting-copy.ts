@@ -1,7 +1,7 @@
 import type { Locale } from "./store";
 
 const en = {
-  studio: "ltm · Fitting studio", title: "The fitting room.", demo: "Flat preview",
+  studio: "ltm · Fitting studio", title: "The fitting room.", demo: "On-device preview",
   intro: "Choose a photo and garments to preview an outfit on your device.",
   photoStep: "Choose a photo", outfitStep: "Build a look", resultStep: "Compare the result",
   consent: "I agree to use the photo I select in this session.",
@@ -19,11 +19,14 @@ const en = {
   none: "None selected", start: "Preview outfit", waiting: "Preparing your preview…", color: "Color",
   locked: "You can edit your outfit when this try-on finishes.",
   idle: "Choose a photo and garments to compare the original with your preview.",
-  previewNote: "Garment illustrations are layered flat over the photo on your device. This is not AI fitting and does not show real fit or drape.",
+  previewNote: "The preview renders garment illustrations on your device and adapts to your pose when possible. It does not generate a try-on photo or show real fit or drape.",
   viewResult: "View comparison", viewFallback: "View size help", retry: "Retry preview",
   resultHint: "Drag the divider or use the arrow keys to compare your photo and outfit preview.",
   frameLoading: "Loading the photo and garment illustrations…", frameError: "Couldn’t prepare the preview. Try again.",
   frameReady: "Comparison ready.",
+  poseFitted: "Pose fitted. You can fine-tune placement.",
+  posePartial: "Some garments use default placement. You can fine-tune them manually.",
+  poseFallback: "No reliable pose was available. You can position the garments manually.",
   before: "Before", afterLabel: "After · Overlay", slider: "Reveal outfit preview",
   download: "Download preview", selectSize: "Select a size", sizeNeeded: "Select a size to add this item to your bag.",
   fallback: "Size help",
@@ -32,7 +35,7 @@ const en = {
 };
 
 const vi: typeof en = {
-  studio: "ltm · Phòng thử", title: "Phòng thử đồ.", demo: "Ảnh ghép 2D",
+  studio: "ltm · Phòng thử", title: "Phòng thử đồ.", demo: "Xử lý trên thiết bị",
   intro: "Chọn ảnh và trang phục để xem ảnh ghép ngay trên thiết bị.",
   photoStep: "Chọn ảnh", outfitStep: "Chọn trang phục", resultStep: "So sánh kết quả",
   consent: "Tôi đồng ý sử dụng ảnh đã chọn trong phiên này.",
@@ -50,11 +53,14 @@ const vi: typeof en = {
   none: "Chưa chọn", start: "Xem ảnh ghép", waiting: "Đang chuẩn bị ảnh ghép…", color: "Màu sắc",
   locked: "Bạn có thể đổi trang phục sau khi lượt thử kết thúc.",
   idle: "Chọn ảnh và trang phục để so sánh ảnh gốc với ảnh ghép.",
-  previewNote: "Hình trang phục được ghép phẳng lên ảnh ngay trên thiết bị. Đây không phải thử đồ bằng AI và không thể hiện độ vừa hay độ rủ thật.",
+  previewNote: "Hình trang phục được ghép ngay trên thiết bị và điều chỉnh theo dáng người khi có thể. Đây không phải ảnh thử đồ do AI tạo và không thể hiện độ vừa hay độ rủ thật.",
   viewResult: "Xem ảnh so sánh", viewFallback: "Xem hướng dẫn chọn cỡ", retry: "Thử ghép lại",
   resultHint: "Kéo thanh hoặc dùng phím mũi tên để so sánh ảnh gốc với ảnh ghép.",
   frameLoading: "Đang tải ảnh và hình trang phục…", frameError: "Không tạo được ảnh ghép. Bạn có thể thử lại.",
   frameReady: "Đã sẵn sàng để so sánh ảnh.",
+  poseFitted: "Đã căn theo dáng người. Bạn vẫn có thể chỉnh vị trí.",
+  posePartial: "Một số món dùng vị trí mặc định. Bạn có thể chỉnh lại thủ công.",
+  poseFallback: "Không xác định được dáng người đủ rõ. Bạn có thể chỉnh vị trí thủ công.",
   before: "Trước", afterLabel: "Sau · Ảnh ghép", slider: "Hiện ảnh ghép trang phục",
   download: "Tải ảnh ghép", selectSize: "Chọn kích cỡ", sizeNeeded: "Chọn kích cỡ để thêm món này vào giỏ.",
   fallback: "Hướng dẫn chọn kích cỡ",
