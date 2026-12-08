@@ -14,8 +14,7 @@ import { closeModal, openModal, wrapDialogFocus } from "./dialog-focus";
 import { ProductCard } from "./product-card";
 
 const emptyRange = { minimum: "", maximum: "" };
-const priceParams = { minimum: "min", maximum: "max" } as const;
-type FilterParam = "q" | "category" | "size" | "color" | "min" | "max" | "sort";
+type FilterParam = "q" | "category" | "size" | "color" | "min" | "max" | "sort" | "currency";
 
 function updateUrl(fields: Partial<Record<FilterParam, string>>) {
   const url = new URL(window.location.href);
@@ -24,6 +23,10 @@ function updateUrl(fields: Partial<Record<FilterParam, string>>) {
     else url.searchParams.delete(key);
   }
   if (url.href !== window.location.href) window.history.replaceState(null, "", url);
+}
+
+function updatePriceUrl(range: typeof emptyRange, currency: Currency) {
+  updateUrl({ min: range.minimum, max: range.maximum, currency: range.minimum || range.maximum ? currency : "" });
 }
 
 type Preview = { product: Product; color: number; session: number };
@@ -113,10 +116,11 @@ export function ShopPanel({ locale, initial }: { locale: Locale; initial: ShopQu
     return () => media.removeEventListener("change", sync);
   }, []);
   if (ready && initialPriceCurrency === null) setInitialPriceCurrency(currency);
-  const range = ranges[currency] ?? (initialPriceCurrency === null || currency === initialPriceCurrency ? initial.range : emptyRange);
+  const rangeCurrency = initial.priceCurrency ?? initialPriceCurrency ?? currency;
+  const range = ranges[currency] ?? (currency === rangeCurrency ? initial.range : emptyRange);
   useEffect(() => {
-    if (initialPriceCurrency !== null) updateUrl({ min: range.minimum, max: range.maximum });
-  }, [initialPriceCurrency, range]);
+    if (ready) updatePriceUrl(range, currency);
+  }, [ready, range, currency]);
   const minimum = range.minimum === "" ? undefined : Number(range.minimum);
   const maximum = range.maximum === "" ? undefined : Number(range.maximum);
   const invalidRange = (minimum !== undefined && (!Number.isFinite(minimum) || minimum < 0))
@@ -124,14 +128,15 @@ export function ShopPanel({ locale, initial }: { locale: Locale; initial: ShopQu
   const products = invalidRange ? [] : filterAndSort(catalog, { query, category, size, color, minimum, maximum }, sort, currency, locale);
 
   function updatePrice(bound: keyof typeof emptyRange, value: string) {
-    setRanges({ ...ranges, [currency]: { ...range, [bound]: value } });
-    updateUrl({ [priceParams[bound]]: value });
+    const nextRange = { ...range, [bound]: value };
+    setRanges({ ...ranges, [currency]: nextRange });
+    updatePriceUrl(nextRange, currency);
   }
 
   function clear(nextCategory: typeof category = "") {
     setQuery(""); setCategory(nextCategory); setSize(""); setColor(""); setSort("featured");
     setRanges({ VND: emptyRange, USD: emptyRange });
-    updateUrl({ q: "", category: nextCategory, size: "", color: "", min: "", max: "", sort: "" });
+    updateUrl({ q: "", category: nextCategory, size: "", color: "", min: "", max: "", currency: "", sort: "" });
   }
 
   const chips: { id: string; label: string; remove: () => void }[] = [];

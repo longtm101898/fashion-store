@@ -52,6 +52,22 @@ test("all shop URL filters and sorting hydrate with the saved currency", async (
     && url.searchParams.get("min") === "50" && !url.searchParams.has("sort"));
 });
 
+test("switching locales does not reinterpret a price bound in a different currency", async ({ page }) => {
+  await page.goto("/en/shop?category=tops");
+  const main = page.getByRole("main");
+  const maximum = main.getByRole("spinbutton", { name: "Maximum" });
+  await maximum.fill("55");
+  await expect(page).toHaveURL((url) => url.searchParams.get("max") === "55" && url.searchParams.get("currency") === "USD");
+  await page.reload();
+  await expect(maximum).toHaveValue("55");
+  expect(await page.evaluate(() => localStorage.getItem("ltm.currency"))).toBeNull();
+  await page.getByRole("link", { name: "Switch language to Vietnamese" }).click();
+  await expect(page).toHaveURL("/vi/shop?category=tops");
+  await expect(main.getByRole("spinbutton", { name: "Tối đa" })).toHaveValue("");
+  await expect(main.locator(".shop-filters summary")).toHaveText("Bộ lọc (1)");
+  await expect(main.getByRole("heading", { name: "Blazer dáng suông", exact: true })).toBeVisible();
+});
+
 for (const width of [390, 1440]) {
   test(`Vietnamese collection, quick purchase and checkout at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
