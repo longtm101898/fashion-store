@@ -17,8 +17,9 @@ test("localized product pages expose matching offers, canonical URLs and social 
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", `${site}/social/ltm-collection.jpg`);
     await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", locale === "vi" ? "vi_VN" : "en_US");
     const raw = await page.locator('script[type="application/ld+json"]').textContent();
+    await expect(page.locator(".product-identifiers")).toContainText("LTM-101");
     expect(JSON.parse(raw ?? "")).toMatchObject({
-      "@type": "Product", sku: "brick-blazer", offers: { priceCurrency: currency, price, url: site + path },
+      "@type": "Product", sku: "LTM-101", offers: { priceCurrency: currency, price, url: site + path },
     });
   }
 
