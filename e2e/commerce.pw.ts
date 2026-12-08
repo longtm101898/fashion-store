@@ -132,6 +132,29 @@ for (const width of [390, 1440]) {
   });
 }
 
+for (const entry of ["card", "quick view"] as const) {
+  test(`the ${entry} carries the alternate color through PDP purchase`, async ({ page }) => {
+    await page.goto("/en/shop");
+    const card = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Relaxed blazer", exact: true }) });
+    if (entry === "card") {
+      await card.getByRole("button", { name: "Ink", exact: true }).click();
+      await card.getByRole("link").click();
+    } else {
+      await card.getByRole("button", { name: "Quick view: Relaxed blazer" }).click();
+      const preview = page.getByRole("dialog", { name: "Relaxed blazer" });
+      await preview.getByRole("radio", { name: "Ink", exact: true }).check();
+      await preview.getByRole("link", { name: "View details" }).click();
+    }
+    await expect(page.getByRole("heading", { name: "Relaxed blazer", exact: true, level: 1 })).toBeVisible();
+    await expect(page).toHaveURL(/\/en\/shop\/brick-blazer\?color=ink$/);
+    await expect(page.getByRole("radio", { name: "Ink", exact: true })).toBeChecked();
+    await expect(page.locator(".gallery-frame").getByRole("img")).toHaveAttribute("alt", "Relaxed blazer — Ink");
+    await page.getByRole("radio", { name: "M", exact: true }).check();
+    await page.getByRole("button", { name: "Add to cart" }).click();
+    await expect(page.getByRole("dialog", { name: "Bag" }).getByText("Ink · M", { exact: true })).toBeVisible();
+  });
+}
+
 test("English and USD preserve promo, delivery and totals", async ({ page }) => {
   await page.goto("/en/shop?q=zzzzzz");
   await page.locator(".empty-results").getByRole("button", { name: "Clear filters" }).click();

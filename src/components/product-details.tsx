@@ -66,7 +66,7 @@ function FabricSpecs({ spec, locale }: { spec: ReturnType<typeof getProductSpec>
   </dl>;
 }
 
-export function ProductDetails({ product, locale }: { product: Product; locale: Locale }) {
+export function ProductDetails({ product, locale, initialColor }: { product: Product; locale: Locale; initialColor: number }) {
   const dictionary = getDictionary(locale);
   const copy = getCommerceCopy(locale);
   const fitting = getFittingCopy(locale);
@@ -74,7 +74,7 @@ export function ProductDetails({ product, locale }: { product: Product; locale: 
   const spec = getProductSpec(product.id);
   const add = useCart((state) => state.add);
   const [view, setView] = useState<View>("front");
-  const [selectedColor, setSelectedColor] = useState(0);
+  const [selectedColor, setSelectedColor] = useState(initialColor);
   const [selectedSize, setSelectedSize] = useState<Size | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [sticky, setSticky] = useState(false);

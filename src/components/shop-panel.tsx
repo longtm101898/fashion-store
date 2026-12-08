@@ -5,7 +5,7 @@ import Link from "next/link";
 import { flushSync } from "react-dom";
 import { useEffect, useId, useRef, useState } from "react";
 import { useCart } from "@/lib/cart";
-import { catalog, productAlt, productColors, productImage, sizes, tryOnCategories, type Product, type Size } from "@/lib/catalog";
+import { catalog, productAlt, productColors, productImage, productPath, sizes, tryOnCategories, type Product, type Size } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
 import { getDictionary } from "@/lib/dictionary";
 import { catalogColors, filterAndSort, readCategory, sortOptions, type ShopFilters, type Sort } from "@/lib/shop";
@@ -76,7 +76,7 @@ function QuickPurchase({ preview, locale, onClose }: { preview: Preview; locale:
         </div></fieldset>
         {invalid && <p id={error} role="alert" className="field-error">{copy.choosePrompt}</p>}
         <button type="submit" className="button button-primary">{copy.addToCart}</button>
-        <Link className="button button-outline" href={`/${locale}/shop/${product.id}`} onClick={onClose}>{copy.detail} <span aria-hidden="true">↗</span></Link>
+        <Link className="button button-outline" href={productPath(locale, product, color)} onClick={onClose}>{copy.detail} <span aria-hidden="true">↗</span></Link>
       </form>
     </div>
   </>;

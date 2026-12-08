@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { productAlt, productColors, productImage, type Product } from "@/lib/catalog";
+import { productAlt, productColors, productImage, productPath, type Product } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
 import type { Locale } from "@/lib/store";
 import { Price } from "./currency";
@@ -17,7 +17,7 @@ export function ProductCard({ product, locale, heading: Heading = "h3", onQuickV
   const colors = productColors(product);
   return (
     <article className="product-card">
-      <Link className="product-link" href={`/${locale}/shop/${product.id}`}>
+      <Link className="product-link" href={productPath(locale, product, color)}>
         <div className="product-art"><Image src={productImage(product.id, color > 0)} alt={productAlt(product, locale, color > 0)} width={480} height={640} /></div>
         <div className="product-caption">
           <Heading>{name}</Heading>
