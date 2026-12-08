@@ -3,11 +3,13 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useSyncExternalStore } from "react";
-import { cartLineKey, maxQuantity, normalizeCartLines, resolveVariant, type CartLine, type CartVariant } from "./order";
+import { cartLineKey, maxQuantity, normalizeCartLines, readPromo, resolveVariant, type CartLine, type CartVariant } from "./order";
 
 type CartState = {
   lines: CartLine[];
-  add: (variant: CartVariant) => boolean;
+  promo: ReturnType<typeof readPromo>;
+  setPromo: (promo: ReturnType<typeof readPromo>) => void;
+  add: (variant: CartVariant, quantity?: number) => boolean;
   setQuantity: (key: string, quantity: number) => void;
   remove: (key: string) => void;
   clear: () => void;
@@ -22,15 +24,17 @@ export const useCartDrawer = create<{ open: boolean; setOpen: (open: boolean) =>
 export const useCart = create<CartState>()(persist(
   (set) => ({
     lines: [],
-    add: (variant) => {
-      if (!resolveVariant(variant)) return false;
+    promo: null,
+    setPromo: (promo) => set({ promo }),
+    add: (variant, quantity = 1) => {
+      if (!resolveVariant(variant) || !Number.isInteger(quantity) || quantity < 1 || quantity > maxQuantity) return false;
       void useCart.persist?.rehydrate();
       set(({ lines }) => {
         const key = cartLineKey(variant);
         return {
           lines: lines.some((line) => cartLineKey(line) === key)
-            ? lines.map((line) => cartLineKey(line) === key ? { ...line, quantity: Math.min(maxQuantity, line.quantity + 1) } : line)
-            : [...lines, { ...variant, quantity: 1 }],
+            ? lines.map((line) => cartLineKey(line) === key ? { ...line, quantity: Math.min(maxQuantity, line.quantity + quantity) } : line)
+            : [...lines, { ...variant, quantity }],
         };
       });
       useCartDrawer.getState().setOpen(true);
@@ -46,17 +50,17 @@ export const useCart = create<CartState>()(persist(
       set(({ lines }) => ({ lines: lines.filter((line) => cartLineKey(line) !== key) }));
     },
     clear: () => {
-      set({ lines: [] });
+      set({ lines: [], promo: null });
       useCartDrawer.getState().setOpen(false);
     },
   }),
   {
     name: cartStorageKey,
     storage: createJSONStorage(() => localStorage),
-    partialize: ({ lines }) => ({ lines }),
+    partialize: ({ lines, promo }) => ({ lines, promo }),
     merge: (persisted, current) => {
-      const lines = (persisted as Pick<CartState, "lines"> | undefined)?.lines;
-      return { ...current, lines: Array.isArray(lines) ? normalizeCartLines(lines) : [] };
+      const saved = persisted as Pick<CartState, "lines" | "promo"> | undefined;
+      return { ...current, lines: Array.isArray(saved?.lines) ? normalizeCartLines(saved.lines) : [], promo: readPromo(saved?.promo) };
     },
     skipHydration: true,
   },

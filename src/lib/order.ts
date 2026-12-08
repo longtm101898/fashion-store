@@ -40,7 +40,17 @@ const shipping = {
 
 export type Destination = "vn" | "international";
 export type ShippingMethod = keyof typeof shipping;
-const freeStandard = { VND: 1500000, USD: 60 };
+export const freeStandard = { VND: 1500000, USD: 60 } as const;
+export const promoCode = "LTM10";
+
+export function readPromo(code: unknown) {
+  return typeof code === "string" && code.trim().toUpperCase() === promoCode ? promoCode : null;
+}
+
+export function promoDiscount(subtotal: number, code: string | null, currency: Currency) {
+  const scale = currency === "VND" ? 1 : 100;
+  return readPromo(code) ? Math.round(subtotal * scale / 10) / scale : 0;
+}
 
 export function shippingOptions(destination: Destination, currency: Currency, subtotal: number) {
   const methods: ShippingMethod[] = destination === "vn" ? ["standard", "express"] : ["tracked"];
