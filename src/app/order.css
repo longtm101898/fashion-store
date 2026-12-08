@@ -26,20 +26,21 @@
 .order-item:first-child { border-top: 1px solid var(--color-seam); }
 .order-item img { width: clamp(3rem, 10vw, 4.5rem); height: auto; }
 .order-line-price { font-size: .83rem; }
-.order-item-name { font: 400 1.35rem/1 var(--font-editorial); }
+.order-item-name { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; font: 400 1.35rem/1 var(--font-editorial); }
 .order-item-name:hover { text-decoration: underline; text-underline-offset: .17em; }
 .order-item-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; margin-top: .5rem; }
 .order-qty { display: inline-flex; align-items: center; border: 1px solid var(--color-stone); background: var(--color-chalk); border-radius: var(--radius-control); }
 .order-qty button { min-width: 44px; min-height: 44px; }
 .order-qty button[aria-disabled="true"] { color: var(--color-stone); cursor: default; }
 .order-qty output { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
-.order-remove { min-height: 44px; padding: 0 .15rem; color: var(--color-brick); font-size: .8rem; text-decoration: underline; text-underline-offset: .2em; }
+.order-remove { min-width: 44px; min-height: 44px; padding: 0 .15rem; color: var(--color-brick); font-size: .8rem; text-decoration: underline; text-underline-offset: .2em; }
 
 .cart-drawer { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(27rem, calc(100% - var(--drawer-scrim-gutter))); max-width: none; height: 100dvh; max-height: none; border-left: 1px solid var(--color-seam); }
 .cart-drawer-body { min-height: 100%; display: flex; flex-direction: column; gap: 1.25rem; padding: clamp(1rem, 4vw, 2rem); }
 .cart-drawer-head { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
 .cart-drawer-head .dialog-title { font-size: 3rem; line-height: 1; margin-top: .3rem; }
 .cart-drawer-head .utility { font-size: 1.5rem; }
+.order-confirmation-inline { color: var(--color-brick); font-size: .85rem; }
 .cart-drawer-actions { display: grid; gap: .75rem; margin-top: auto; }
 .cart-drawer-actions .order-totals { margin-bottom: .4rem; }
 .cart-drawer .order-item { grid-template-columns: auto minmax(0, 1fr); }

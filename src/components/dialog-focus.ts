@@ -1,5 +1,20 @@
 import type { KeyboardEvent } from "react";
 
+export function openModal(dialog: HTMLDialogElement) {
+  dialog.inert = false;
+  dialog.removeAttribute("aria-hidden");
+  dialog.showModal();
+}
+
+export function closeModal(dialog: HTMLDialogElement | null) {
+  if (!dialog?.open) return;
+  dialog.close();
+  if (!dialog.open) {
+    dialog.inert = true;
+    dialog.setAttribute("aria-hidden", "true");
+  }
+}
+
 export function wrapDialogFocus(event: KeyboardEvent<HTMLDialogElement>) {
   if (event.key !== "Tab" || event.defaultPrevented) return;
   const dialog = event.currentTarget;

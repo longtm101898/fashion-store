@@ -12,7 +12,7 @@
 .fitting-garments { min-width: 0; margin-block: .8rem; }
 .fitting-categories, .fitting-look-switch { display: flex; flex-wrap: wrap; gap: .35rem; }
 .fitting-look-switch { margin-bottom: .6rem; }
-:is(.fitting-categories, .fitting-look-switch) .button { min-height: 44px; padding-inline: .6rem; }
+:is(.fitting-categories, .fitting-look-switch) .button { min-width: 44px; min-height: 44px; padding-inline: .6rem; }
 :is(.fitting-categories, .fitting-look-switch) .button[aria-pressed="true"]:not(:disabled) { background: var(--color-ink); color: var(--color-chalk); border-color: var(--color-ink); }
 .fitting-cards { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(6rem, 18vw, 7.25rem); gap: .55rem; overflow-x: auto; padding: .3rem .25rem .6rem; margin: .35rem -.25rem 0; }
 .fitting-card { display: grid; align-content: start; width: 100%; height: 100%; color: var(--color-ink); background: var(--color-paper); border: 1px solid var(--color-stone); border-radius: var(--radius-control); text-align: left; cursor: pointer; }
@@ -31,6 +31,7 @@
 .fitting-preview, .fitting-comparison { margin-block: .85rem 1rem; }
 .fitting-preview img, .fitting-split { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: center 38%; background: var(--color-sand); }
 .fitting-preview figcaption { padding-top: .45rem; color: var(--color-stone); }
+.fitting-placeholder { position: absolute; inset: 12% 18%; border: 1px solid var(--color-seam); }
 .fitting-comparison-labels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-bottom: .45rem; font-size: .8rem; font-weight: 600; }
 .fitting-comparison-labels span:last-child { text-align: end; }
 .fitting-split { --handle-size: 2.75rem; position: relative; }

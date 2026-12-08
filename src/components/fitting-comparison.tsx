@@ -78,7 +78,8 @@ export function Comparison({ looks, active, onActiveChange, onPlacementChange, f
     <div className="fitting-comparison-labels" aria-hidden="true">
       <span>{editing && !editingLeft ? "" : leftLabel}</span><span>{editingLeft ? "" : rightLabel}</span>
     </div>
-    <div className="fitting-split" style={{ "--split": `${editing ? (editingLeft ? 100 : 0) : position}%` } as CSSProperties}>
+    <div className={`fitting-split${!ready && !failed ? " skeleton-block" : ""}`} aria-busy={!ready && !failed || undefined} style={{ "--split": `${editing ? (editingLeft ? 100 : 0) : position}%` } as CSSProperties}>
+      {!ready && !failed && <div aria-hidden="true" className="fitting-placeholder" />}
       {ready && <div className="fitting-frames">
         <canvas className="fitting-before" ref={before} {...frame} role="img" aria-label={leftLabel} hidden={editing && !editingLeft} />
         <canvas className="fitting-after" ref={after} {...frame} role="img" aria-label={rightLabel} hidden={editingLeft} />

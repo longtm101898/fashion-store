@@ -80,7 +80,7 @@ export function ProductDetails({ product, locale, initialColor }: { product: Pro
   const [selectedSize, setSelectedSize] = useState<Size | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [sticky, setSticky] = useState(false);
-  const [feedback, setFeedback] = useState<"size" | "added" | null>(null);
+  const [sizeError, setSizeError] = useState(false);
   const firstSize = useRef<HTMLInputElement>(null);
   const feedbackId = useId();
   const formId = useId();
@@ -97,22 +97,28 @@ export function ProductDetails({ product, locale, initialColor }: { product: Pro
     const button = purchase.current;
     if (!button) return;
     const header = document.querySelector(".site-header");
-    function sync() {
-      setSticky(button!.getBoundingClientRect().bottom <= (header?.getBoundingClientRect().bottom ?? 0));
+    let observer: IntersectionObserver;
+    function observe() {
+      observer?.disconnect();
+      const headerHeight = header?.getBoundingClientRect().height ?? 0;
+      const pageHeight = document.documentElement.scrollHeight;
+      observer = new IntersectionObserver(([entry]) => setSticky(!entry.isIntersecting && entry.boundingClientRect.bottom <= headerHeight),
+        { rootMargin: `-${headerHeight}px 0px ${pageHeight}px 0px` });
+      observer.observe(button!);
     }
-    sync();
-    window.addEventListener("scroll", sync, { passive: true });
-    window.addEventListener("resize", sync);
+    observe();
+    const resize = new ResizeObserver(observe);
+    if (header) resize.observe(header);
     return () => {
-      window.removeEventListener("scroll", sync);
-      window.removeEventListener("resize", sync);
+      resize.disconnect();
+      observer.disconnect();
     };
   }, []);
 
   function pickColor(index: number) {
     const url = new URL(window.location.href);
     url.searchParams.set("color", colors[index].id);
-    setFeedback(null);
+    setSizeError(false);
     startTransition(() => {
       setSelectedColor(index);
       router.replace(`${url.pathname}${url.search}${url.hash}`, { scroll: false });
@@ -121,18 +127,18 @@ export function ProductDetails({ product, locale, initialColor }: { product: Pro
 
   function pickSize(size: Size) {
     setSelectedSize(size);
-    setFeedback(null);
+    setSizeError(false);
   }
 
   function addToBag(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedSize) {
-      setFeedback("size");
-      firstSize.current?.scrollIntoView({ block: "center" });
+      firstSize.current?.closest("label")?.scrollIntoView({ block: "center" });
       firstSize.current?.focus();
+      setSizeError(true);
       return;
     }
-    if (add({ productId: product.id, size: selectedSize, color: color.id }, quantity)) setFeedback("added");
+    add({ productId: product.id, size: selectedSize, color: color.id }, quantity);
   }
 
   return (
@@ -171,7 +177,7 @@ export function ProductDetails({ product, locale, initialColor }: { product: Pro
             <legend>{copy.color}: <strong>{color.name[locale]}</strong></legend>
             <div className="option-list">
               {colors.map((choice, index) => <label className="variant-option" key={choice.id}>
-                <input type="radio" name="product-color" checked={selectedColor === index} onChange={() => pickColor(index)} />
+                <input className="sr-only" type="radio" name="product-color" checked={selectedColor === index} onChange={() => pickColor(index)} />
                 <span><i aria-hidden="true" style={{ backgroundColor: choice.tone }} />{choice.name[locale]}</span>
               </label>)}
             </div>
@@ -180,7 +186,7 @@ export function ProductDetails({ product, locale, initialColor }: { product: Pro
             <legend>{copy.chooseSize}</legend>
             <div className="option-list">
               {product.sizes.map((size, index) => <label className="variant-option size-option" key={size}>
-                <input ref={index === 0 ? firstSize : undefined} type="radio" name="product-size" required checked={selectedSize === size} aria-invalid={feedback === "size" || undefined} aria-describedby={feedback === "size" ? feedbackId : undefined} onChange={() => pickSize(size)} />
+                <input className="sr-only" ref={index === 0 ? firstSize : undefined} type="radio" name="product-size" required checked={selectedSize === size} aria-describedby={sizeError ? feedbackId : undefined} onChange={() => pickSize(size)} />
                 <span>{size}</span>
               </label>)}
             </div>
@@ -190,7 +196,7 @@ export function ProductDetails({ product, locale, initialColor }: { product: Pro
             <button ref={purchase} className="button button-primary" type="submit">{copy.addToCart}</button>
           </div>
           <Link className="button button-outline pdp-try-on" href={`/${locale}${fittingPath}?product=${product.id}&color=${color.id}`} aria-describedby="pdp-try-on-note">{dictionary.heroSecondary} <span aria-hidden="true">↗</span></Link>
-          <p id={feedbackId} className={feedback === "size" ? "field-error" : "confirmation"} role="status">{feedback === "size" ? copy.choosePrompt : feedback === "added" ? copy.added : ""}</p>
+          <p id={feedbackId} className="field-error" role="status">{sizeError ? copy.choosePrompt : ""}</p>
         </form>
         <ul className="pdp-trust" aria-label={copy.demoTerms}>
           <li className="eyebrow">{copy.demoTerms}</li><li>{shipping}</li><li>{copy.returns}</li><li>{payment}</li>
@@ -202,10 +208,10 @@ export function ProductDetails({ product, locale, initialColor }: { product: Pro
           <details><summary>{copy.shippingReturns}</summary><p>{dictionary.returnsPolicy}</p></details>
         </div>
       </section>
-      {sticky && <div className="sticky-purchase">
+      <div className="sticky-purchase" data-visible={sticky} inert={!sticky}>
         <div><Price amounts={product.price} /><p>{selectedSize ? `${copy.size}: ${selectedSize}` : copy.selectSize}</p></div>
         <button className="button button-primary" type="submit" form={formId}>{copy.addToCart}</button>
-      </div>}
+      </div>
     </div>
   );
 }

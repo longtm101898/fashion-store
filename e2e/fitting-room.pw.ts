@@ -13,7 +13,7 @@ test("PDP deep-links to fitting room; the preselected sample can be compared and
   await page.goto("/en/shop/brick-blazer");
   const tryOn = page.getByRole("link", { name: "Try on online" });
   await expect(tryOn).toHaveAccessibleDescription(/pre-generated AI image.*on-device illustrations/);
-  await page.getByRole("radio", { name: "Ink" }).check();
+  await page.getByRole("radio", { name: "Ink" }).press("Space");
   await tryOn.click();
   await expect(page).toHaveURL(/\/en\/fitting-room\?product=brick-blazer&color=ink$/);
   await expect(page.getByRole("button", { name: "Relaxed blazer", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -315,6 +315,7 @@ test("starts from garment selection and locks outfit edits while preparing the p
     await expect(card).toBeDisabled();
     await expect(page.getByRole("button", { name: "Bottoms", exact: true })).toBeDisabled();
     await expect(page.getByText("Preparing your preview…")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".fitting-split[aria-busy=true]")).toHaveCSS("background-color", "rgb(232, 224, 212)");
   } finally {
     release();
   }

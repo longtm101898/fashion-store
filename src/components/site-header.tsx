@@ -4,7 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
-import { flushSync } from "react-dom";
 import { syncCartAcrossTabs, useCart, useCartDrawer } from "@/lib/cart";
 import { productAlt, productImage, searchCatalog } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
@@ -13,7 +12,7 @@ import { otherLocale, type Locale } from "@/lib/store";
 import { fittingPath } from "@/lib/try-on";
 import { CartDrawer } from "./cart-view";
 import { Price, useCurrency } from "./currency";
-import { wrapDialogFocus } from "./dialog-focus";
+import { closeModal, openModal, wrapDialogFocus } from "./dialog-focus";
 
 const paths = {
   menu: "M4 6h16M4 12h16M4 18h16",
@@ -57,7 +56,8 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   const pathname = usePathname();
   const path = pathname.slice(locale.length + 1);
   const shopPath = `/${locale}/shop`;
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const [request, setRequest] = useState<{ panel: Panel } | null>(null);
+  const panel = request?.panel;
   const [query, setQuery] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLInputElement>(null);
@@ -68,14 +68,13 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   useEffect(() => {
     const element = dialog.current;
     if (panel && element && !element.open) {
-      element.showModal();
+      openModal(element);
       if (panel === "search") search.current?.focus();
     }
-  }, [panel]);
+  }, [request, panel]);
 
   function close() {
-    flushSync(() => setPanel(null));
-    dialog.current?.close();
+    closeModal(dialog.current);
   }
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
@@ -88,13 +87,13 @@ export function SiteHeader({ locale }: { locale: Locale }) {
     <>
       <header className="site-header">
         <div className="header-inner">
-          <button type="button" className="utility mobile-menu" aria-label={messages.menu} aria-haspopup="dialog" onClick={() => setPanel("menu")}><Icon name="menu" /></button>
+          <button type="button" className="utility mobile-menu" aria-label={messages.menu} aria-haspopup="dialog" onClick={() => setRequest({ panel: "menu" })}><Icon name="menu" /></button>
           <Link className="wordmark" href={`/${locale}`} aria-label={`ltm · ${messages.home}`}>ltm</Link>
           <nav className="desktop-nav" aria-label={messages.menu}>
             {navigation.map(([name, href]) => <Link key={name} href={`/${locale}${href}`} aria-current={href === path ? "page" : undefined}>{messages[name]}</Link>)}
           </nav>
           <div className="header-utilities">
-            <button type="button" className="utility" aria-label={messages.search} aria-haspopup="dialog" onClick={() => setPanel("search")}><Icon name="search" /></button>
+            <button type="button" className="utility" aria-label={messages.search} aria-haspopup="dialog" onClick={() => setRequest({ panel: "search" })}><Icon name="search" /></button>
             <Suspense fallback={<LocaleLink locale={locale} path={path} />}><LocaleLinkWithQuery locale={locale} path={path} /></Suspense>
             <button type="button" className="utility currency-switch" aria-label={`${messages.currency} (${currency})`} onClick={() => setCurrency(currency === "VND" ? "USD" : "VND")}><span aria-hidden="true">{currency === "VND" ? "₫" : "$"}</span><span>{currency}</span></button>
             <button type="button" className="utility" aria-label={`${messages.bag} (${count})`} aria-haspopup="dialog" onClick={() => setDrawerOpen(true)}><Icon name="bag" /><span className="bag-count" aria-hidden="true">{count}</span></button>
@@ -114,7 +113,8 @@ export function SiteHeader({ locale }: { locale: Locale }) {
                 <button className="button button-primary" type="submit">{copy.searchResults} <span aria-hidden="true">↗</span></button>
               </form>
               {query.trim() && <div className="header-search-results">
-                {!items.length && <p role="status" className="search-status">{messages.searchEmpty}</p>}
+                {!items.length && <><p role="status" className="search-status">{messages.searchEmpty}</p>
+                  <button className="button button-outline" type="button" onClick={() => { setQuery(""); search.current?.focus(); }}>{copy.clear}</button></>}
                 <ul className="search-results">{items.map((product) => <li key={product.id}><Link className="header-result" href={`/${locale}/shop/${product.id}`} onClick={close}><Image src={productImage(product.id)} alt={productAlt(product, locale)} width={36} height={48} /><span>{product.name[locale]}<small>{product.color[locale]}</small></span><Price amounts={product.price} /></Link></li>)}</ul>
               </div>}
             </div>
