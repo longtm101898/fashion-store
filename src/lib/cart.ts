@@ -16,9 +16,10 @@ type CartState = {
 };
 const cartStorageKey = "ltm.cart";
 
-export const useCartDrawer = create<{ open: boolean; setOpen: (open: boolean) => void }>()((set) => ({
+export const useCartDrawer = create<{ open: boolean; added: boolean; setOpen: (open: boolean, added?: boolean) => void }>()((set) => ({
   open: false,
-  setOpen: (open) => set({ open }),
+  added: false,
+  setOpen: (open, added = false) => set({ open, added }),
 }));
 
 export const useCart = create<CartState>()(persist(
@@ -37,7 +38,7 @@ export const useCart = create<CartState>()(persist(
             : [...lines, { ...variant, quantity }],
         };
       });
-      useCartDrawer.getState().setOpen(true);
+      useCartDrawer.getState().setOpen(true, true);
       return true;
     },
     setQuantity: (key, quantity) => {

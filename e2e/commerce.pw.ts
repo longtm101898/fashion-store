@@ -45,18 +45,20 @@ for (const width of [390, 1440]) {
     await expect(quick.getByRole("radio", { name: color! })).toBeChecked();
     await quick.getByRole("button", { name: "Thêm vào giỏ" }).click();
     await expect(quick.getByRole("alert")).toHaveText("Hãy chọn kích cỡ trước khi thêm vào giỏ.");
-    await quick.getByRole("radio", { name: "M", exact: true }).check();
+    await quick.getByRole("radio", { name: "M", exact: true }).press("Space");
     await capture(page, `${width}-quick`);
     await quick.getByRole("button", { name: "Thêm vào giỏ" }).click();
 
     const drawer = page.getByRole("dialog", { name: "Giỏ hàng" });
     await expect(quick).toBeHidden();
+    await expect(drawer.getByRole("status").filter({ hasText: "Đã thêm vào giỏ." })).toBeVisible();
     await expect(drawer.getByText(`${color} · M`)).toBeVisible();
     await expect(drawer.getByRole("progressbar")).toHaveAttribute("value", "1290000");
     await expect(drawer.getByText(/210\.000/)).toBeVisible();
     const increase = drawer.getByRole("button", { name: "Tăng số lượng" });
     expect((await increase.boundingBox())?.width).toBeGreaterThanOrEqual(44);
     await increase.click();
+    await expect(drawer.locator(".order-qty output")).toHaveText("2");
     await expect(drawer.locator(".order-totals")).toContainText("2.580.000");
     await expect(drawer.getByRole("progressbar")).toHaveAttribute("value", "1500000");
     await drawer.getByRole("button", { name: "Giảm số lượng" }).click();
@@ -118,7 +120,7 @@ for (const width of [390, 1440]) {
       await sticky.getByRole("button").click();
       await expect(page.getByText("Hãy chọn kích cỡ trước khi thêm vào giỏ.")).toBeVisible();
     }
-    await page.getByRole("radio", { name: "M", exact: true }).check();
+    await page.getByRole("radio", { name: "M", exact: true }).press("Space");
     if (width === 390) {
       await page.locator(".related-products").scrollIntoViewIfNeeded();
       await expect(sticky).toContainText("Kích cỡ: M");
@@ -142,14 +144,14 @@ for (const entry of ["card", "quick view"] as const) {
     } else {
       await card.getByRole("button", { name: "Quick view: Relaxed blazer" }).click();
       const preview = page.getByRole("dialog", { name: "Relaxed blazer" });
-      await preview.getByRole("radio", { name: "Ink", exact: true }).check();
+      await preview.getByRole("radio", { name: "Ink", exact: true }).press("Space");
       await preview.getByRole("link", { name: "View details" }).click();
     }
     await expect(page.getByRole("heading", { name: "Relaxed blazer", exact: true, level: 1 })).toBeVisible();
     await expect(page).toHaveURL(/\/en\/shop\/brick-blazer\?color=ink$/);
     await expect(page.getByRole("radio", { name: "Ink", exact: true })).toBeChecked();
     await expect(page.locator(".gallery-frame").getByRole("img")).toHaveAttribute("alt", "Relaxed blazer — Ink");
-    await page.getByRole("radio", { name: "M", exact: true }).check();
+    await page.getByRole("radio", { name: "M", exact: true }).press("Space");
     await page.getByRole("button", { name: "Add to cart" }).click();
     await expect(page.getByRole("dialog", { name: "Bag" }).getByText("Ink · M", { exact: true })).toBeVisible();
   });
@@ -159,13 +161,13 @@ test("PDP swatch updates survive reloading and switching languages", async ({ pa
   await page.goto("/en/shop/brick-blazer?color=ink&ref=lookbook");
   await expect(page.getByRole("radio", { name: "Ink", exact: true })).toBeChecked();
   const size = page.getByRole("radio", { name: "M", exact: true });
-  await size.check();
-  await page.getByRole("radio", { name: "Brick red", exact: true }).check();
+  await size.press("Space");
+  await page.getByRole("radio", { name: "Brick red", exact: true }).press("Space");
   await expect(page).toHaveURL((url) => url.searchParams.get("color") === "brick-red" && url.searchParams.get("ref") === "lookbook");
   await expect(size).toBeChecked();
   await page.reload();
   await expect(page.getByRole("radio", { name: "Brick red", exact: true })).toBeChecked();
-  await page.getByRole("radio", { name: "Ink", exact: true }).check();
+  await page.getByRole("radio", { name: "Ink", exact: true }).press("Space");
   const language = page.getByRole("link", { name: "Switch language to Vietnamese" });
   await expect(language).toHaveAttribute("href", /\/vi\/shop\/brick-blazer\?color=ink&ref=lookbook$/);
   await language.click();
@@ -177,7 +179,7 @@ test("English and USD preserve promo, delivery and totals", async ({ page }) => 
   await page.locator(".empty-results").getByRole("button", { name: "Clear filters" }).click();
   await page.getByRole("button", { name: "Quick view: Relaxed blazer" }).click();
   const quick = page.getByRole("dialog", { name: "Relaxed blazer" });
-  await quick.getByRole("radio", { name: "M", exact: true }).check();
+  await quick.getByRole("radio", { name: "M", exact: true }).press("Space");
   await quick.getByRole("button", { name: "Add to cart" }).click();
   const drawer = page.getByRole("dialog", { name: "Bag" });
   await expect(drawer.getByText(/Add \$8.00/)).toBeVisible();

@@ -56,7 +56,7 @@ test("reduced motion keeps fabric inspection and dialog usable without animation
   const bag = page.getByRole("dialog", { name: "Bag" });
   await expect(gallery).toHaveCSS("transition-duration", "0.24s");
   await page.getByRole("button", { name: "Bag (0)" }).click();
-  await expect(bag).toHaveCSS("animation-name", "cart-in");
+  await expect(bag).toHaveCSS("transition-duration", "0.24s, 0.24s, 0.24s");
   await page.keyboard.press("Escape");
   await expect(bag).toBeHidden();
 
@@ -68,5 +68,5 @@ test("reduced motion keeps fabric inspection and dialog usable without animation
   await expect(crop).toHaveCSS("transform", "none");
   await page.getByRole("button", { name: "Bag (0)" }).click();
   await expect(bag).toBeVisible();
-  await expect(bag).toHaveCSS("animation-name", "none");
+  await expect(bag).toHaveCSS("transition-duration", "0s");
 });

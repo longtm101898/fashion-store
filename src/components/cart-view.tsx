@@ -6,11 +6,12 @@ import { useEffect, useRef } from "react";
 import { useCart, useCartDrawer, useCartReady } from "@/lib/cart";
 import { productAlt, productImage } from "@/lib/catalog";
 import { getCheckoutCopy } from "@/lib/checkout-copy";
+import { getCommerceCopy } from "@/lib/commerce-copy";
 import { getDictionary } from "@/lib/dictionary";
 import { cartLineKey, cartSubtotal, promoDiscount, resolveVariant } from "@/lib/order";
 import { formatPrice, type Locale } from "@/lib/store";
 import { useCurrency } from "./currency";
-import { wrapDialogFocus } from "./dialog-focus";
+import { closeModal, openModal, wrapDialogFocus } from "./dialog-focus";
 import { PromoCode, Quantity, ShippingProgress } from "./order-controls";
 
 export function OrderTotals({ subtotal, shipping }: { subtotal: number; shipping?: number }) {
@@ -63,6 +64,7 @@ export function CartDrawer({ locale }: { locale: Locale }) {
   const lines = useCart((state) => state.lines);
   const subtotal = cartSubtotal(lines, currency);
   const setOpen = useCartDrawer((state) => state.setOpen);
+  const added = useCartDrawer((state) => state.added);
   const ready = useCartReady();
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -72,9 +74,9 @@ export function CartDrawer({ locale }: { locale: Locale }) {
     if (!element) return;
     const syncDialog = ({ open }: ReturnType<typeof useCartDrawer.getState>) => {
       if (open && !element.open) {
-        element.showModal();
+        openModal(element);
         closeButton.current?.focus();
-      } else if (!open && element.open) element.close();
+      } else if (!open) closeModal(element);
     };
     syncDialog(useCartDrawer.getState());
     return useCartDrawer.subscribe(syncDialog);
@@ -85,7 +87,9 @@ export function CartDrawer({ locale }: { locale: Locale }) {
     onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
     <div className="cart-drawer-body">
       <div className="cart-drawer-head">
-        <div><p className="eyebrow accent">{copy.collection}</p><p className="dialog-title" id="cart-drawer-title">{dictionary.bag}</p></div>
+        <div><p className="eyebrow accent">{copy.collection}</p><p className="dialog-title" id="cart-drawer-title">{dictionary.bag}</p>
+          <p role="status" className="order-confirmation-inline">{added && ready && lines.length > 0 ? <span className="feedback-enter">{getCommerceCopy(locale).added}</span> : null}</p>
+        </div>
         <button ref={closeButton} type="button" className="utility" aria-label={dictionary.close} onClick={close}><span aria-hidden="true">×</span></button>
       </div>
       {!ready ? <p role="status">{copy.loading}</p> : lines.length ? <>
@@ -129,6 +133,6 @@ export function CartView({ locale }: { locale: Locale }) {
         <Link className="button button-primary" href={`/${locale}/checkout`}>{copy.checkout}</Link>
       </aside>
     </div> : <p role="status">{getDictionary(locale).bagEmpty}</p>}
-    <Link className="editorial-link order-back" href={`/${locale}/shop`}>{copy.continueShop} <span aria-hidden="true">↗</span></Link>
+    {ready && <Link className={lines.length ? "editorial-link order-back" : "button button-primary order-back"} href={`/${locale}/shop`}>{copy.continueShop} <span aria-hidden="true">↗</span></Link>}
   </main>;
 }

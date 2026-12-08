@@ -147,7 +147,7 @@ test.describe("mobile drawer interactions", () => {
 
   test("Tab and Shift+Tab wrap inside drawers and quick view without stopping on the body", async ({ page }) => {
     await page.goto("/en/shop/brick-blazer");
-    await page.getByRole("radio", { name: "M", exact: true }).check();
+    await page.getByRole("radio", { name: "M", exact: true }).press("Space");
     await page.getByRole("button", { name: "Add to cart" }).click();
     const drawer = page.getByRole("dialog");
     const close = drawer.getByRole("button", { name: "Close" });

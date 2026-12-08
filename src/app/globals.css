@@ -28,6 +28,10 @@
   --drawer-scrim-gutter: 3rem;
   --badge-clearance: clamp(2.5rem, 6vw, 5rem);
   --motion: 160ms ease;
+  --ease-out-ui: cubic-bezier(.23, 1, .32, 1);
+  --motion-feedback: 180ms var(--ease-out-ui);
+  --motion-panel: 220ms var(--ease-out-ui);
+  --motion-drawer: 240ms var(--ease-out-ui);
   --hero-split: 49%;
 }
 
@@ -45,6 +49,7 @@ button, summary { cursor: pointer; }
 .eyebrow { font-size: .75rem; font-weight: 600; letter-spacing: .12em; line-height: 1.4; text-transform: uppercase; }
 .skip-link { position: fixed; z-index: 30; top: .5rem; left: var(--gutter); padding: .7rem 1rem; transform: translateY(-200%); background: var(--color-ink); color: var(--color-chalk); }
 .skip-link:focus { transform: none; z-index: 31; }
+.skip-link { display: inline-grid; align-items: center; min-height: 44px; }
 
 .site-header {
   position: sticky;
@@ -55,9 +60,9 @@ button, summary { cursor: pointer; }
   background: var(--surface-header-solid);
 }
 .header-inner { min-height: calc(var(--header-height) - 1px); display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: center; width: min(90rem, 100% - 2 * var(--gutter)); margin: auto; }
-.wordmark { justify-self: start; display: inline-grid; align-items: center; min-height: 44px; padding: .1em .08em 0 0; font: 400 3.15rem/.82 var(--font-editorial); letter-spacing: -.05em; }
+.wordmark { justify-self: start; display: inline-grid; align-items: center; min-width: 44px; min-height: 44px; padding: .1em .08em 0 0; font: 400 3.15rem/.82 var(--font-editorial); letter-spacing: -.05em; }
 .desktop-nav { display: flex; align-items: center; gap: clamp(.75rem, 2.25vw, 2rem); }
-.desktop-nav a { min-height: 44px; display: inline-grid; align-items: center; font-size: .84rem; white-space: nowrap; }
+.desktop-nav a { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; font-size: .84rem; white-space: nowrap; }
 .desktop-nav a:last-child { color: var(--color-brick); font-weight: 600; }
 .desktop-nav a:hover, .editorial-link:hover { color: var(--color-brick); text-decoration: underline; text-underline-offset: .23em; }
 .header-utilities { display: flex; justify-content: flex-end; }
@@ -69,6 +74,10 @@ button, summary { cursor: pointer; }
 
 :is(.site-dialog, .quick-view, .cart-drawer) { z-index: 50; isolation: isolate; background: var(--surface-drawer-solid); color: var(--color-ink); overscroll-behavior: contain; }
 :is(.site-dialog, .quick-view, .cart-drawer)::backdrop { z-index: 40; background: var(--color-ink); }
+.site-dialog { --dialog-offset: translateY(-.6rem); }
+.site-dialog[data-panel="menu"] { --dialog-offset: translateX(-100%); --dialog-motion: var(--motion-drawer); }
+.cart-drawer { --dialog-offset: translateX(100%); --dialog-motion: var(--motion-drawer); }
+.quick-view { --dialog-offset: translateY(.6rem) scale(.97); }
 .site-dialog { position: fixed; inset: calc(var(--header-height) + .5rem) var(--gutter) auto auto; margin: 0; width: min(26rem, calc(100% - 2 * var(--gutter))); max-height: calc(100dvh - var(--header-height) - 1rem); border: 1px solid var(--color-seam); border-radius: var(--radius-drawer); }
 .dialog-content { padding: 1rem 1.25rem 1.25rem; }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--color-seam); margin-bottom: 1rem; }
@@ -136,6 +145,7 @@ button, summary { cursor: pointer; }
 .footer-columns h2 { font-size: clamp(2.35rem, 4vw, 3.7rem); letter-spacing: -.04em; line-height: 1; margin: .4rem 0; }
 .footer-columns p, .footer-columns a, .footer-support summary, .newsletter-form label { color: var(--color-sand); font-size: .85rem; }
 .footer-columns nav, .footer-support { display: grid; align-content: start; gap: .45rem; }
+.footer-columns nav a { display: flex; align-items: center; min-height: 44px; }
 .footer-columns a:hover, .footer-bottom a:hover { text-decoration: underline; text-underline-offset: .25em; }
 .footer-support { padding-inline-end: var(--badge-clearance); }
 .footer-support summary { padding-block: .55rem; min-height: 44px; }
@@ -185,9 +195,29 @@ button, summary { cursor: pointer; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  :is(.button, .variant-option > span, .order-qty button) { transition: transform var(--motion-feedback); }
+  .button:not(:disabled):active, .variant-option:active > span, .order-qty button:not([aria-disabled="true"]):active { transform: scale(.98); }
+  .feedback-enter { display: inline-block; animation: feedback-in var(--motion-feedback) both; }
   .gallery-frame img { transition: transform 240ms ease-out; }
-  .cart-drawer:modal { animation: cart-in 180ms ease-out; }
+  :is(.site-dialog, .quick-view, .cart-drawer) {
+    transform: var(--dialog-offset, none);
+    transition: transform var(--dialog-motion, var(--motion-panel)), display var(--dialog-motion, var(--motion-panel)) allow-discrete, overlay var(--dialog-motion, var(--motion-panel)) allow-discrete;
+  }
+  :is(.site-dialog, .quick-view, .cart-drawer)[open] { transform: none; }
+  :is(.site-dialog, .quick-view, .cart-drawer):not([open]) { pointer-events: none; }
+  :is(.site-dialog, .quick-view, .cart-drawer)::backdrop {
+    opacity: 0;
+    transition: opacity var(--dialog-motion, var(--motion-panel)), display var(--dialog-motion, var(--motion-panel)) allow-discrete, overlay var(--dialog-motion, var(--motion-panel)) allow-discrete;
+  }
+  :is(.site-dialog, .quick-view, .cart-drawer)[open]::backdrop { opacity: 1; }
+  :is(.site-dialog, .quick-view, .cart-drawer):not([open])::backdrop { pointer-events: none; }
+  @starting-style {
+    :is(.site-dialog, .quick-view, .cart-drawer)[open] { transform: var(--dialog-offset, none); }
+    :is(.site-dialog, .quick-view, .cart-drawer)[open]::backdrop { opacity: 0; }
+  }
 }
+
+@keyframes feedback-in { from { opacity: .45; } }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .product-art img { transition: transform 250ms ease-out; }
@@ -195,8 +225,6 @@ button, summary { cursor: pointer; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+  *, *::before, *::after, *::backdrop { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
   .button:hover { transform: none; }
 }
-
-@keyframes cart-in { from { transform: translateX(.6rem); } }

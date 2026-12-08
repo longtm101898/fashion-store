@@ -5,7 +5,7 @@ test("home to mock confirmation, with cart and checkout validation", async ({ pa
   await page.goto("/vi");
   await page.locator(".desktop-nav").getByRole("link", { name: "Cửa hàng" }).click();
   await page.getByRole("link", { name: "Blazer dáng suông" }).click();
-  await page.getByRole("radio", { name: "M", exact: true }).check();
+  await page.getByRole("radio", { name: "M", exact: true }).press("Space");
   const add = page.getByRole("button", { name: "Thêm vào giỏ" });
   await add.click();
 
@@ -55,7 +55,7 @@ test("home to mock confirmation, with cart and checkout validation", async ({ pa
 
 test("USD checkout shows international shipping and card only; cart can remove a variant", async ({ page }) => {
   await page.goto("/en/shop/brick-blazer");
-  await page.getByRole("radio", { name: "M", exact: true }).check();
+  await page.getByRole("radio", { name: "M", exact: true }).press("Space");
   await page.getByRole("button", { name: "Add to cart" }).click();
   await page.getByRole("dialog", { name: "Bag" }).getByRole("link", { name: "Checkout" }).click();
   await expect(page.getByLabel("Destination")).toHaveValue("international");
@@ -72,7 +72,7 @@ test("USD checkout shows international shipping and card only; cart can remove a
 test("cart items sync across tabs while opening the drawer does not write to storage", async ({ page, context }) => {
   const other = await context.newPage();
   await Promise.all([page.goto("/en/shop/brick-blazer"), other.goto("/en/shop/brick-blazer")]);
-  await page.getByRole("radio", { name: "M", exact: true }).check();
+  await page.getByRole("radio", { name: "M", exact: true }).press("Space");
   await page.getByRole("button", { name: "Add to cart" }).click();
   const bag = other.getByRole("button", { name: "Bag (1)", exact: true });
   await expect(bag).toBeVisible();
@@ -89,7 +89,7 @@ test("cart items sync across tabs while opening the drawer does not write to sto
   await other.keyboard.press("Escape");
   await expect(drawer).not.toBeVisible();
   await other.reload();
-  await other.getByRole("radio", { name: "L", exact: true }).check();
+  await other.getByRole("radio", { name: "L", exact: true }).press("Space");
   await other.getByRole("button", { name: "Add to cart" }).click();
   await expect(page.getByRole("button", { name: "Bag (2)", exact: true })).toBeVisible();
 });
@@ -98,7 +98,7 @@ for (const viewport of [{ width: 1440, height: 650 }, { width: 390, height: 844 
   test(`confirmation lands at the top at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/vi/shop/brick-blazer");
-    await page.getByRole("radio", { name: "M", exact: true }).check();
+    await page.getByRole("radio", { name: "M", exact: true }).press("Space");
     await page.getByRole("button", { name: "Thêm vào giỏ" }).click();
     await page.getByRole("dialog", { name: "Giỏ hàng" }).getByRole("link", { name: "Thanh toán" }).click();
     for (const [label, value] of [

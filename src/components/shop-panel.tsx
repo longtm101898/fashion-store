@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { flushSync } from "react-dom";
 import { useEffect, useId, useRef, useState } from "react";
 import { useCart } from "@/lib/cart";
 import { catalog, productAlt, productColors, productImage, productPath, sizes, tryOnCategories, type Product, type Size } from "@/lib/catalog";
@@ -11,30 +10,30 @@ import { getDictionary } from "@/lib/dictionary";
 import { catalogColors, filterAndSort, readCategory, sortOptions, type ShopFilters, type Sort } from "@/lib/shop";
 import type { Currency, Locale } from "@/lib/store";
 import { Price, useCurrency } from "./currency";
-import { wrapDialogFocus } from "./dialog-focus";
+import { closeModal, openModal, wrapDialogFocus } from "./dialog-focus";
 import { ProductCard } from "./product-card";
 
 const emptyRange = { minimum: "", maximum: "" };
 
-type Preview = { product: Product; color: number };
+type Preview = { product: Product; color: number; session: number };
 
-function QuickView({ preview, locale, onClose }: { preview: Preview | null; locale: Locale; onClose: () => void }) {
+function QuickView({ preview, locale }: { preview: Preview | null; locale: Locale }) {
   const dictionary = getDictionary(locale);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (preview && !dialog.current?.open) dialog.current?.showModal();
+    const element = dialog.current;
+    if (preview && element && !element.open) openModal(element);
   }, [preview]);
 
   function close() {
-    flushSync(onClose);
-    dialog.current?.close();
+    closeModal(dialog.current);
   }
 
   return <dialog ref={dialog} className="quick-view" aria-labelledby="quick-title" onKeyDown={wrapDialogFocus}
     onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
     {preview && <div className="quick-view-inner">
       <button type="button" className="utility quick-close" aria-label={dictionary.close} onClick={close}><span aria-hidden="true">×</span></button>
-      <QuickPurchase preview={preview} locale={locale} onClose={close} />
+      <QuickPurchase key={preview.session} preview={preview} locale={locale} onClose={close} />
     </div>}
   </dialog>;
 }
@@ -63,13 +62,13 @@ function QuickPurchase({ preview, locale, onClose }: { preview: Preview; locale:
       }}>
         <fieldset><legend>{copy.color}</legend><div className="option-list">
           {colors.map((option, index) => <label className="variant-option" key={option.id}>
-            <input type="radio" name="quick-color" checked={color === index} onChange={() => setColor(index)} />
+            <input className="sr-only" type="radio" name="quick-color" checked={color === index} onChange={() => setColor(index)} />
             <span><i aria-hidden="true" style={{ backgroundColor: option.tone }} />{option.name[locale]}</span>
           </label>)}
         </div></fieldset>
         <fieldset><legend>{copy.chooseSize}</legend><div className="option-list">
           {product.sizes.map((option, index) => <label className="variant-option" key={option}>
-            <input ref={index === 0 ? firstSize : undefined} type="radio" name="quick-size" checked={size === option}
+            <input className="sr-only" ref={index === 0 ? firstSize : undefined} type="radio" name="quick-size" checked={size === option}
               aria-describedby={invalid ? error : undefined} onChange={() => { setSize(option); setInvalid(false); }} />
             <span>{option}</span>
           </label>)}
@@ -165,7 +164,7 @@ export function ShopPanel({ locale, initialQuery, initialCategory }: { locale: L
           </div>
           {chips.length > 0 && <ul className="filter-chips">{chips.map((chip) => <li key={chip.id}><button type="button" aria-label={`${copy.removeFilter}: ${chip.label}`}
             onClick={chip.remove}>{chip.label} <span aria-hidden="true">×</span></button></li>)}</ul>}
-          {products.length ? <div className="product-grid shop-grid">{products.map((product) => <ProductCard key={product.id} product={product} locale={locale} heading="h2" onQuickView={(item, previewColor) => setSelected({ product: item, color: previewColor })} />)}</div> :
+          {products.length ? <div className="product-grid shop-grid">{products.map((product) => <ProductCard key={product.id} product={product} locale={locale} heading="h2" onQuickView={(item, previewColor) => setSelected((previous) => ({ product: item, color: previewColor, session: (previous?.session ?? 0) + 1 }))} />)}</div> :
             <div className="empty-results">
               <p>{invalidRange ? copy.priceError : copy.noResults}</p>
               <button type="button" className="button button-primary" onClick={clear}>{copy.clear}</button>
@@ -177,7 +176,7 @@ export function ShopPanel({ locale, initialQuery, initialCategory }: { locale: L
             </div>}
         </section>
       </div>
-      <QuickView preview={selected} locale={locale} onClose={() => setSelected(null)} />
+      <QuickView preview={selected} locale={locale} />
     </main>
   );
 }

@@ -12,7 +12,7 @@ export function Quantity({ value, onChange, label }: { value: number; onChange: 
   const copy = getCheckoutCopy(locale);
   return <div className="order-qty" role="group" aria-label={label ?? copy.quantity}>
     <button type="button" aria-label={copy.decrease} aria-disabled={value <= 1} onClick={() => { if (value > 1) onChange(value - 1); }}>−</button>
-    <output>{value}</output>
+    <output aria-label={label ?? copy.quantity} aria-atomic="true"><span key={value} className="feedback-enter">{value}</span></output>
     <button type="button" aria-label={copy.increase} aria-disabled={value >= maxQuantity} onClick={() => { if (value < maxQuantity) onChange(value + 1); }}>+</button>
   </div>;
 }
