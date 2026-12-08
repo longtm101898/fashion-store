@@ -42,6 +42,14 @@ test("localized product pages expose matching offers, canonical URLs and social 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 });
 
+test("the PDP secondary try-on action has a one-pixel ink outline", async ({ page }) => {
+  await page.goto("/en/shop/brick-blazer");
+  const tryOn = page.getByRole("main").getByRole("link", { name: "Try on online", exact: true });
+  await expect(tryOn).toHaveCSS("border-top-color", "rgb(33, 29, 25)");
+  await expect(tryOn).toHaveCSS("border-top-width", "1px");
+  await expect(tryOn).toHaveCSS("border-top-style", "solid");
+});
+
 test("reduced motion keeps fabric inspection and dialog usable without animation", async ({ page }) => {
   await page.goto("/en/shop/brick-blazer");
   const gallery = page.locator(".gallery-frame img");
