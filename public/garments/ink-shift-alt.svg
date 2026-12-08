@@ -1,17 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 640">
   <style>.stitch{fill:none;stroke:#a3a697;stroke-width:2;stroke-opacity:.74}</style>
   <defs>
-    <radialGradient id="paper" cx=".45" cy=".35" r=".75"><stop stop-color="#efe9e0"/><stop offset="1" stop-color="#E6DDD0"/></radialGradient>
-    <linearGradient id="fabric" x2="1" y2=".85"><stop stop-color="#a3a697"/><stop offset=".48" stop-color="#7F846E"/><stop offset="1" stop-color="#535648"/></linearGradient>
-    <linearGradient id="fold" x2="1" y2="1"><stop stop-color="#a3a697"/><stop offset="1" stop-color="#7F846E"/></linearGradient>
     <filter id="shadow" x="-.25" y="-.25" width="1.5" height="1.55"><feDropShadow dx="10" dy="15" stdDeviation="13" flood-color="#211d19" flood-opacity=".22"/></filter>
     <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="3" seed="11" stitchTiles="stitch"/></filter>
   </defs>
-  <rect width="100%" height="100%" fill="url(#paper)"/>
+  <rect width="100%" height="100%" fill="#E6DDD0"/>
   <rect width="100%" height="100%" filter="url(#grain)" opacity=".055"/>
 
   <g transform="translate(37 109) scale(.85)" filter="url(#shadow)" style="--deep:#535648;--light:#a3a697">
-    <path d="M158 51h39l4 50h78l4-50h39l17 104-29 78 62 205q-132 38-264 0l62-205-29-78Z" fill="url(#fabric)" stroke="#535648" stroke-width="2.5"/>
+    <path d="M158 51h39l4 50h78l4-50h39l17 104-29 78 62 205q-132 38-264 0l62-205-29-78Z" fill="#7F846E" stroke="#535648" stroke-width="2.5"/>
     <path d="M163 53l-15 100 30 79-59 196m198-375 15 100-30 79 59 196M184 230q56 12 112 0m-166 194q110 31 220 0M203 106h75m-78 133-16 195m96-195 16 195" class="stitch"/>
   </g>
 </svg>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getDictionary } from "@/lib/dictionary";
 import type { Locale } from "@/lib/store";
 import { fittingPath } from "@/lib/try-on";
+import { NewsletterForm } from "./newsletter-form";
 
 export function SiteFooter({ locale }: { locale: Locale }) {
   const messages = getDictionary(locale);
@@ -13,7 +14,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             <span className="eyebrow">{messages.edition}</span>
             <h2>{messages.footerTitle}</h2>
             <p>{messages.footerText}</p>
-            <span className="footer-note">{messages.newsletter}</span>
+            <NewsletterForm locale={locale} />
           </div>
           <nav aria-label={messages.explore}>
             <span className="eyebrow">{messages.explore}</span>
@@ -24,9 +25,8 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           </nav>
           <div className="footer-support">
             <span className="eyebrow">{messages.help}</span>
-            <p>{messages.returns}</p>
-            <p>{messages.privacy}</p>
-            <small>{messages.helpNotice}</small>
+            <details><summary>{messages.returns}</summary><p>{messages.returnsPolicy}</p></details>
+            <details><summary>{messages.privacy}</summary><p>{messages.privacyPolicy}</p></details>
           </div>
         </div>
         <div className="footer-mark" aria-hidden="true">ltm</div>

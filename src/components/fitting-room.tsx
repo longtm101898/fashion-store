@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useCart } from "@/lib/cart";
-import { catalog, getProduct, productColors, productImage, tryOnCategories, type Product, type Size, type TryOnCategory } from "@/lib/catalog";
+import { catalog, getProduct, productAlt, productColors, productImage, tryOnCategories, type Product, type Size, type TryOnCategory } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
 import { getDictionary } from "@/lib/dictionary";
 import { getFittingCopy } from "@/lib/fitting-copy";
@@ -44,7 +44,7 @@ function OutfitItem({ product, locale, alternate, fallback, size, setSize }: {
   const sizeHint = useId();
   return <li className="fitting-item">
     <div className="fitting-item-intro">
-      <Image src={productImage(product.id, alternate)} width={54} height={72} alt="" />
+      <Image src={productImage(product.id, alternate)} width={54} height={72} alt={productAlt(product, locale, alternate)} />
       <div><h3>{name}</h3><p className="fitting-note">{color.name[locale]}</p><Price amounts={product.price} /></div>
     </div>
     <div className="fitting-item-actions">
@@ -168,9 +168,9 @@ export function FittingRoom({ locale, initial, initialAlternate }: { locale: Loc
           <ul className="fitting-cards" aria-label={dictionary[category]}>
             {catalog.filter((product) => product.tryOnCategory === category)
               .sort((a, b) => Number(b.id === initial?.id) - Number(a.id === initial?.id)).map((product) => <li key={product.id}>
-              <button type="button" className="fitting-card" aria-pressed={currentPiece?.id === product.id}
+              <button type="button" className="fitting-card" aria-label={product.name[locale]} aria-pressed={currentPiece?.id === product.id}
                 onClick={() => selectGarment(category, currentPiece?.id === product.id ? undefined : { id: product.id, alternate: false })}>
-                <Image src={productImage(product.id, currentPiece?.id === product.id && currentPiece.alternate)} width={96} height={128} alt="" />
+                <Image src={productImage(product.id, currentPiece?.id === product.id && currentPiece.alternate)} width={96} height={128} alt={productAlt(product, locale, currentPiece?.id === product.id && currentPiece.alternate)} />
                 <span>{product.name[locale]}</span>
               </button>
             </li>)}
@@ -184,7 +184,7 @@ export function FittingRoom({ locale, initial, initialAlternate }: { locale: Loc
         </fieldset>
         <div className="fitting-outfit-summary">
           <p className="eyebrow">{copy.looks[active]} · {copy.selectedOutfit}</p>
-          {chosen.length > 0 ? <ul className="fitting-chosen">{chosen.map(({ product, alternate }) => <li key={product.id}><Image src={productImage(product.id, alternate)} width={30} height={40} alt="" /><span>{product.name[locale]} · {productColors(product)[Number(alternate)].name[locale]}</span></li>)}</ul>
+          {chosen.length > 0 ? <ul className="fitting-chosen">{chosen.map(({ product, alternate }) => <li key={product.id}><Image src={productImage(product.id, alternate)} width={30} height={40} alt={productAlt(product, locale, alternate)} /><span>{product.name[locale]} · {productColors(product)[Number(alternate)].name[locale]}</span></li>)}</ul>
             : <p className="fitting-note">{copy.noGarments}</p>}
         </div>
         <div className="fitting-action">

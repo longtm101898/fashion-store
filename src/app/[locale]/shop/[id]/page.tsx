@@ -10,7 +10,6 @@ import { productDescription, productStructuredData, storefrontMetadata } from "@
 import { isLocale } from "@/lib/store";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
-export const dynamicParams = false;
 
 export function generateStaticParams() {
   return catalog.map(({ id }) => ({ id }));

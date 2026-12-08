@@ -30,6 +30,11 @@ export function productImage(id: string, alternate = false) {
   return `/garments/${id}${alternate ? "-alt" : ""}.svg`;
 }
 
+export function productAlt(product: Product, locale: Locale, alternate = false) {
+  const color = alternate ? alternateColors[product.altColor].name : product.color;
+  return `${product.name[locale]} — ${color[locale]}`;
+}
+
 export function productColors(product: Product) {
   return [
     { id: product.color.en.toLowerCase().replaceAll(" ", "-"), name: product.color, tone: product.tone },

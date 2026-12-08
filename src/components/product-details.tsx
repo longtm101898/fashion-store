@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useCart } from "@/lib/cart";
-import { productColors, productImage, sizes, type Product, type Size } from "@/lib/catalog";
+import { productAlt, productColors, productImage, sizes, type Product, type Size } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
 import { getDictionary } from "@/lib/dictionary";
 import { getFittingCopy } from "@/lib/fitting-copy";
@@ -67,6 +67,7 @@ export function ProductDetails({ product, locale }: { product: Product; locale: 
   const colors = productColors(product);
   const color = colors[selectedColor];
   const image = productImage(product.id, selectedColor !== 0);
+  const alt = productAlt(product, locale, selectedColor !== 0);
   const name = product.name[locale];
 
   function pickSize(size: Size) {
@@ -88,12 +89,12 @@ export function ProductDetails({ product, locale }: { product: Product; locale: 
     <div className="pdp-layout">
       <section className="gallery" aria-label={copy.productView}>
         <figure className={`gallery-frame gallery-${view}`}>
-          <Image src={image} alt={`${name} · ${color.name[locale]} · ${copy[view]}`} width={480} height={640} loading="eager" fetchPriority="high" />
+          <Image src={image} alt={alt} width={480} height={640} loading="eager" fetchPriority="high" />
           <figcaption className="eyebrow">FIG. 0{views.indexOf(view) + 1} / {copy[view]}</figcaption>
         </figure>
         <div className="gallery-options">
-          {views.map((item) => <button key={item} type="button" aria-pressed={view === item} onClick={() => setView(item)} className={`gallery-option gallery-${item}`}>
-            <span className="gallery-thumb"><Image src={image} alt="" width={48} height={64} /></span>
+          {views.map((item) => <button key={item} type="button" aria-label={copy[item]} aria-pressed={view === item} onClick={() => setView(item)} className={`gallery-option gallery-${item}`}>
+            <span className="gallery-thumb"><Image src={image} alt={alt} width={48} height={64} /></span>
             <span>{copy[item]}</span>
           </button>)}
         </div>

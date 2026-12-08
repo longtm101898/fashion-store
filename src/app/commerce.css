@@ -1,6 +1,4 @@
-.site-header[data-interior="true"] { background: var(--color-paper); }
 .desktop-nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: .35em; }
-.commerce-page { padding-top: var(--header-height); }
 .commerce-intro { background: var(--color-chalk); border-bottom: 1px solid var(--color-seam); padding: .75rem 0 clamp(1.5rem, 4vw, 3.5rem); }
 .breadcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; color: var(--color-stone); padding: .35rem 0; font-size: .8rem; }
 .breadcrumbs a { display: inline-flex; align-items: center; min-height: 32px; text-decoration: underline; text-underline-offset: .2em; }
@@ -34,13 +32,12 @@
 .empty-results { padding: 1rem; background: var(--color-chalk); border: 1px solid var(--color-seam); }
 .category-link:hover { border-color: var(--color-stone); }
 
-.quick-view { border: 1px solid var(--color-stone); border-radius: var(--radius-drawer); background: var(--color-chalk); color: var(--color-ink); width: min(44rem, 100% - 2rem); max-height: calc(100dvh - 2rem); inset: 0; margin: auto; }
-.quick-view::backdrop { background: rgb(33 29 25 / 55%); }
+.quick-view { border: 1px solid var(--color-seam); border-radius: var(--radius-drawer); width: min(44rem, 100% - 2rem); max-height: calc(100dvh - 2rem); inset: 0; margin: auto; }
 .quick-view-inner { position: relative; display: grid; grid-template-columns: 1fr 1fr; }
 .quick-view-inner > img { width: 100%; height: 100%; max-height: 33rem; object-fit: cover; background: var(--color-sand); }
 .quick-close { position: absolute; right: .4rem; top: .4rem; z-index: 1; background: var(--color-chalk); font-size: 1.55rem; line-height: 1; }
 .quick-copy { align-self: center; padding: 3.25rem 1.5rem 1.4rem; }
-.quick-copy h2 { font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1; margin: .35rem 0 .5rem; }
+.quick-copy .dialog-title { font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1; margin: .35rem 0 .5rem; }
 .quick-copy dl { margin: .9rem 0; font-size: .86rem; }
 .quick-copy dl > div { display: flex; justify-content: space-between; gap: .5rem; border-top: 1px solid var(--color-seam); padding: .35rem 0; }
 
