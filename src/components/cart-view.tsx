@@ -7,25 +7,27 @@ import { useCart, useCartDrawer, useCartReady } from "@/lib/cart";
 import { productAlt, productImage } from "@/lib/catalog";
 import { getCheckoutCopy } from "@/lib/checkout-copy";
 import { getDictionary } from "@/lib/dictionary";
-import { cartLineKey, cartSubtotal, maxQuantity, resolveVariant } from "@/lib/order";
+import { cartLineKey, cartSubtotal, promoDiscount, resolveVariant } from "@/lib/order";
 import { formatPrice, type Locale } from "@/lib/store";
 import { useCurrency } from "./currency";
 import { wrapDialogFocus } from "./dialog-focus";
+import { PromoCode, Quantity, ShippingProgress } from "./order-controls";
 
 export function OrderTotals({ subtotal, shipping }: { subtotal: number; shipping?: number }) {
   const { locale, currency } = useCurrency();
   const copy = getCheckoutCopy(locale);
+  const promo = useCart((state) => state.promo);
+  const discount = promoDiscount(subtotal, promo, currency);
   const price = (amount: number) => formatPrice(amount, currency, locale);
   return <dl className="order-totals" aria-live="polite">
     <div><dt>{copy.subtotal}</dt><dd>{price(subtotal)}</dd></div>
-    {shipping !== undefined && <>
-      <div><dt>{copy.shipping}</dt><dd>{shipping === 0 ? copy.free : price(shipping)}</dd></div>
-      <div className="order-total"><dt>{copy.total}</dt><dd>{price(subtotal + shipping)}</dd></div>
-    </>}
+    {discount > 0 && <div><dt>{copy.discount}</dt><dd>−{price(discount)}</dd></div>}
+    {shipping !== undefined && <div><dt>{copy.shipping}</dt><dd>{shipping === 0 ? copy.free : price(shipping)}</dd></div>}
+    {(shipping !== undefined || discount > 0) && <div className="order-total"><dt>{copy.total}</dt><dd>{price(subtotal - discount + (shipping ?? 0))}</dd></div>}
   </dl>;
 }
 
-function CartItems({ editable, onNavigate, afterRemove }: { editable?: boolean; onNavigate?: () => void; afterRemove?: () => void }) {
+function CartItems({ onNavigate, afterRemove }: { onNavigate?: () => void; afterRemove?: () => void }) {
   const { locale, currency } = useCurrency();
   const copy = getCheckoutCopy(locale);
   const lines = useCart((state) => state.lines);
@@ -44,14 +46,10 @@ function CartItems({ editable, onNavigate, afterRemove }: { editable?: boolean; 
       <div>
         <Link className="order-item-name" href={`/${locale}/shop/${product.id}`} onClick={onNavigate}>{name}</Link>
         <p className="order-muted">{description}</p>
-        {editable ? <div className="order-item-controls">
-          <div className="order-qty" role="group" aria-label={`${copy.quantity}: ${name}, ${description}`}>
-            <button type="button" aria-label={copy.decrease} aria-disabled={line.quantity <= 1} onClick={() => setQuantity(key, line.quantity - 1)}>−</button>
-            <output>{line.quantity}</output>
-            <button type="button" aria-label={copy.increase} aria-disabled={line.quantity >= maxQuantity} onClick={() => setQuantity(key, line.quantity + 1)}>+</button>
-          </div>
+        <div className="order-item-controls">
+          <Quantity value={line.quantity} onChange={(quantity) => setQuantity(key, quantity)} label={`${copy.quantity}: ${name}, ${description}`} />
           <button type="button" className="order-remove" aria-label={`${copy.remove}: ${name}, ${description}`} onClick={() => { remove(key); afterRemove?.(); }}>{copy.remove}</button>
-        </div> : <p className="order-muted">{copy.quantity}: {line.quantity}</p>}
+        </div>
       </div>
       <span className="order-line-price">{formatPrice(product.price[currency] * line.quantity, currency, locale)}</span>
     </li>;
@@ -63,6 +61,7 @@ export function CartDrawer({ locale }: { locale: Locale }) {
   const dictionary = getDictionary(locale);
   const { currency } = useCurrency();
   const lines = useCart((state) => state.lines);
+  const subtotal = cartSubtotal(lines, currency);
   const setOpen = useCartDrawer((state) => state.setOpen);
   const ready = useCartReady();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -90,9 +89,11 @@ export function CartDrawer({ locale }: { locale: Locale }) {
         <button ref={closeButton} type="button" className="utility" aria-label={dictionary.close} onClick={close}><span aria-hidden="true">×</span></button>
       </div>
       {!ready ? <p role="status">{copy.loading}</p> : lines.length ? <>
-        <CartItems onNavigate={close} />
+        <ShippingProgress subtotal={subtotal} />
+        <CartItems onNavigate={close} afterRemove={() => closeButton.current?.focus()} />
         <div className="cart-drawer-actions">
-          <OrderTotals subtotal={cartSubtotal(lines, currency)} />
+          <OrderTotals subtotal={subtotal} />
+          <PromoCode />
           <Link className="button button-primary" href={`/${locale}/checkout`} onClick={close}>{copy.checkout}</Link>
           <Link className="button button-outline" href={`/${locale}/cart`} onClick={close}>{copy.viewCart}</Link>
         </div>
@@ -114,13 +115,16 @@ export function CartView({ locale }: { locale: Locale }) {
   const { currency } = useCurrency();
   const ready = useCartReady();
   const lines = useCart((state) => state.lines);
+  const subtotal = cartSubtotal(lines, currency);
   return <main id="content" tabIndex={-1} className="section-shell order-page">
     <OrderHeading title={copy.cart} />
+    {ready && lines.length > 0 && <ShippingProgress subtotal={subtotal} />}
     {!ready ? <p role="status">{copy.loading}</p> : lines.length ? <div className="order-layout">
-      <CartItems editable afterRemove={() => document.getElementById("order-title")?.focus()} />
+      <CartItems afterRemove={() => document.getElementById("order-title")?.focus()} />
       <aside className="order-summary">
         <h2>{copy.summary}</h2>
-        <OrderTotals subtotal={cartSubtotal(lines, currency)} />
+        <OrderTotals subtotal={subtotal} />
+        <PromoCode />
         <p className="order-muted">{copy.cartNote}</p>
         <Link className="button button-primary" href={`/${locale}/checkout`}>{copy.checkout}</Link>
       </aside>

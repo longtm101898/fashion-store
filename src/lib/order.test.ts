@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cartSubtotal, maxQuantity, normalizeCartLines, shippingOptions, type CartLine } from "./order";
+import { cartSubtotal, maxQuantity, normalizeCartLines, promoDiscount, readPromo, shippingOptions, type CartLine } from "./order";
 
 const blazer: CartLine = { productId: "brick-blazer", color: "ink", size: "M", quantity: 2 };
 const shirt: CartLine = { productId: "oat-shirt", color: "oat", size: "M", quantity: 1 };
@@ -35,5 +35,19 @@ describe("mock shipping rules", () => {
   it("offers only tracked shipping outside Vietnam regardless of currency or subtotal", () => {
     expect(shippingOptions("international", "VND", 3000000)).toEqual([{ id: "tracked", fee: 250000 }]);
     expect(shippingOptions("international", "USD", 100)).toEqual([{ id: "tracked", fee: 12 }]);
+  });
+});
+
+describe("cart promotions", () => {
+  it("accepts only the normalized demo code", () => {
+    expect(readPromo(" ltm10 ")).toBe("LTM10");
+    expect(readPromo("not-a-code")).toBeNull();
+    expect(readPromo(null)).toBeNull();
+  });
+
+  it("discounts merchandise by 10% in the selected currency", () => {
+    expect(promoDiscount(1290000, "LTM10", "VND")).toBe(129000);
+    expect(promoDiscount(52.35, "LTM10", "USD")).toBe(5.24);
+    expect(promoDiscount(52, null, "USD")).toBe(0);
   });
 });

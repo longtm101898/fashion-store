@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { catalog, productImage, type Product } from "./catalog";
 import { getCommerceCopy } from "./commerce-copy";
+import { getProductSpec } from "./product-specs";
 import { defaultLocale, currencyDefaults, locales, otherLocale, type Locale } from "./store";
 import { fittingPath } from "./try-on";
 
@@ -51,7 +52,7 @@ export function productStructuredData(product: Product, locale: Locale) {
     name: product.name[locale],
     description: productDescription(product, locale),
     image: [absoluteUrl(productImage(product.id)), absoluteUrl(productImage(product.id, true))],
-    sku: product.id,
+    sku: getProductSpec(product.id).sku,
     brand: { "@type": "Brand", name: "ltm" },
     offers: { "@type": "Offer", url, priceCurrency: currency, price: product.price[currency] },
   };

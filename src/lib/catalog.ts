@@ -42,6 +42,11 @@ export function productColors(product: Product) {
   ];
 }
 
+export function productPath(locale: Locale, product: Product, colorIndex: number) {
+  const path = `/${locale}/shop/${product.id}`;
+  return colorIndex > 0 ? `${path}?${new URLSearchParams({ color: productColors(product)[colorIndex].id })}` : path;
+}
+
 export function relatedProducts(product: Product) {
   return catalog.filter((item) => item.id !== product.id && item.tryOnCategory === product.tryOnCategory).slice(0, 4);
 }

@@ -10,9 +10,10 @@ import { cartSubtotal, paymentOptions, shippingOptions, type Destination, type S
 import { formatPrice, type Currency, type Locale } from "@/lib/store";
 import { OrderHeading, OrderTotals } from "./cart-view";
 import { useCurrency } from "./currency";
+import { PromoCode } from "./order-controls";
 
 type Copy = ReturnType<typeof getCheckoutCopy>;
-type Field = { name: keyof Copy; autoComplete: string; type?: "email" | "tel"; optional?: boolean };
+type Field = { name: "fullName" | "email" | "phone" | "street" | "ward" | "province" | "country" | "city" | "region" | "postal"; autoComplete: string; type?: "email" | "tel"; optional?: boolean };
 const contact: Field[] = [
   { name: "fullName", autoComplete: "name" },
   { name: "email", autoComplete: "email", type: "email" },
@@ -145,6 +146,7 @@ export function CheckoutForm({ locale }: { locale: Locale }) {
         <aside className="order-summary">
           <h2>{copy.summary}</h2>
           <OrderTotals subtotal={subtotal} shipping={shipping.fee} />
+          <PromoCode />
           <button type="submit" className="button button-primary">{copy.placeOrder}</button>
           <Link className="editorial-link" href={`/${locale}/cart`}>{copy.viewCart} <span aria-hidden="true">↗</span></Link>
         </aside>
