@@ -198,6 +198,32 @@ test("compares two looks, swaps their rendered sides, and adds Look B in its own
   expect(await readFile(await (await png).path())).toEqual(Buffer.from(firstB.split(",")[1], "base64"));
 });
 
+test("editing Look B keeps Look A's size and placement on the next preview", async ({ page }) => {
+  await page.goto("/en/fitting-room?product=brick-blazer&color=ink");
+  const picker = page.getByRole("group", { name: "Look to edit" });
+  await picker.getByRole("button", { name: "Look B" }).click();
+  await page.getByRole("button", { name: "Relaxed blazer", exact: true }).click();
+  const preview = page.getByRole("button", { name: "Preview outfit" });
+  await preview.click();
+
+  const resultPicker = page.getByRole("group", { name: "Look to download or adjust" });
+  await resultPicker.getByRole("button", { name: "Look A" }).click({ timeout: 10000 });
+  await page.getByRole("button", { name: "Adjust placement" }).click();
+  const scale = page.getByRole("slider", { name: "Scale" });
+  await scale.press("ArrowRight");
+  const size = page.getByRole("group", { name: "Look A", exact: true }).getByRole("combobox", { name: "Select a size : Relaxed blazer" });
+  await size.selectOption("M");
+  await expect(scale).toHaveValue("101");
+
+  await picker.getByRole("button", { name: "Look B" }).click();
+  await page.getByRole("combobox", { name: "Color" }).selectOption("1");
+  await preview.click();
+  await resultPicker.getByRole("button", { name: "Look A" }).click();
+  await page.getByRole("button", { name: "Adjust placement" }).click();
+  await expect.soft(scale).toHaveValue("101", { timeout: 1000 });
+  await expect.soft(size).toHaveValue("M", { timeout: 1000 });
+});
+
 test.describe("mobile comparison gestures", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 

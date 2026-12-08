@@ -3,14 +3,13 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { getProduct, type TryOnCategory } from "@/lib/catalog";
 import type { getFittingCopy } from "@/lib/fitting-copy";
-import { comparisonSides, lookSlots, type LookSlot } from "@/lib/fitting-looks";
-import { constrainPlacement, defaultPlacement, frame, scaleRange, type Placement } from "@/lib/fitting-overlay";
+import { comparisonSides, defaultLookPlacements, lookSlots, type LookPlacements, type LookSlot } from "@/lib/fitting-looks";
+import { constrainPlacement, frame, scaleRange, type Placement } from "@/lib/fitting-overlay";
 import { paintPreview, type Preview } from "@/lib/fitting-overlay-client";
 import type { Locale } from "@/lib/store";
 
 type Copy = ReturnType<typeof getFittingCopy>;
-const defaults = () => ({ tops: defaultPlacement("tops"), bottoms: defaultPlacement("bottoms"), "one-pieces": defaultPlacement("one-pieces") });
-type RenderedLook = { id: LookSlot; slot: LookSlot; preview: Preview };
+type RenderedLook = { id: LookSlot; slot: LookSlot; preview: Preview; placements: LookPlacements };
 
 function sourceFor(preview: Preview, copy: Copy) {
   if (preview.aiSample) return { label: copy.aiSource, note: copy.aiNote };
@@ -21,8 +20,9 @@ function sourceFor(preview: Preview, copy: Copy) {
     : { label: copy.partialSource, note: copy.posePartial };
 }
 
-export function Comparison({ looks, active, onActiveChange, failed, copy, locale }: {
+export function Comparison({ looks, active, onActiveChange, onPlacementChange, failed, copy, locale }: {
   looks: Partial<Record<LookSlot, RenderedLook>>; active: LookSlot; onActiveChange: (slot: LookSlot) => void;
+  onPlacementChange: (slot: LookSlot, placements: LookPlacements) => void;
   failed: boolean; copy: Copy; locale: Locale;
 }) {
   const before = useRef<HTMLCanvasElement>(null);
@@ -31,13 +31,12 @@ export function Comparison({ looks, active, onActiveChange, failed, copy, locale
   const [position, setPosition] = useState(50);
   const [editingId, setEditingId] = useState<LookSlot>();
   const [categories, setCategories] = useState<Partial<Record<LookSlot, TryOnCategory>>>({});
-  const [placements, setPlacements] = useState(() => ({ A: defaults(), B: defaults() }));
   const { left, right } = comparisonSides(looks);
   const focused = looks[active] ?? right;
   const id = focused?.id;
   const preview = focused?.preview;
   const category = id && (categories[id] ?? preview?.layers.at(-1)?.category);
-  const placement = id && category ? placements[id][category] : undefined;
+  const placement = focused && category ? focused.placements[category] : undefined;
   const ready = !!right && !failed;
   const editing = !!id && editingId === id;
   const editingLeft = editing && left?.id === id;
@@ -51,17 +50,17 @@ export function Comparison({ looks, active, onActiveChange, failed, copy, locale
   useLayoutEffect(() => {
     if (!right || !before.current || !after.current) return;
     if (left) {
-      paintPreview(before.current, left.preview, placements[left.id]);
+      paintPreview(before.current, left.preview, left.placements);
     } else {
       const context = before.current.getContext("2d")!;
       context.clearRect(0, 0, frame.width, frame.height);
       context.drawImage(right.preview.original, 0, 0);
     }
-    paintPreview(after.current, right.preview, placements[right.id]);
-  }, [left, right, placements]);
+    paintPreview(after.current, right.preview, right.placements);
+  }, [left, right]);
 
   function update(next: Placement) {
-    if (id && category) setPlacements((current) => ({ ...current, [id]: { ...current[id], [category]: constrainPlacement(next) } }));
+    if (focused && category) onPlacementChange(focused.slot, { ...focused.placements, [category]: constrainPlacement(next) });
   }
 
   function move(event: PointerEvent<HTMLDivElement>) {
@@ -141,7 +140,7 @@ export function Comparison({ looks, active, onActiveChange, failed, copy, locale
             </label>)}
         </div>}
         <button type="button" className="button button-outline"
-          onClick={() => setPlacements((current) => ({ ...current, [focused.id]: defaults() }))}>{copy.reset}</button>
+          onClick={() => onPlacementChange(focused.slot, defaultLookPlacements())}>{copy.reset}</button>
       </fieldset>}
     </>}
   </div>;
