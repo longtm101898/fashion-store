@@ -60,6 +60,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   const panel = request?.panel;
   const [query, setQuery] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
+  const wordmark = useRef<HTMLAnchorElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const items = panel === "search" ? searchCatalog(query, locale).slice(0, 5) : [];
 
@@ -74,7 +75,13 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   }, [request, panel]);
 
   function close() {
-    closeModal(dialog.current);
+    const element = dialog.current;
+    if (!element?.open) return;
+    closeModal(element);
+    const { activeElement, body } = element.ownerDocument;
+    if (!element.open && (activeElement === body || element.contains(activeElement))) {
+      wordmark.current?.focus({ preventScroll: true });
+    }
   }
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
@@ -88,7 +95,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
       <header className="site-header">
         <div className="header-inner">
           <button type="button" className="utility mobile-menu" aria-label={messages.menu} aria-haspopup="dialog" onClick={() => setRequest({ panel: "menu" })}><Icon name="menu" /></button>
-          <Link className="wordmark" href={`/${locale}`} aria-label={`ltm · ${messages.home}`}>ltm</Link>
+          <Link ref={wordmark} className="wordmark" href={`/${locale}`} aria-label={`ltm · ${messages.home}`}>ltm</Link>
           <nav className="desktop-nav" aria-label={messages.menu}>
             {navigation.map(([name, href]) => <Link key={name} href={`/${locale}${href}`} aria-current={href === path ? "page" : undefined}>{messages[name]}</Link>)}
           </nav>

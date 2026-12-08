@@ -102,6 +102,22 @@ async function expectDialogWrap(page: Page, first: Locator, last: Locator) {
   await expect(first).toBeFocused();
 }
 
+test("Escape focuses the wordmark when resizing hides the open menu's trigger", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/en");
+  const trigger = page.getByRole("button", { name: "Menu", exact: true, includeHidden: true });
+  await trigger.click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  await expect(menu.getByRole("button", { name: "Close" })).toBeFocused();
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(trigger).toBeHidden();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(page.getByRole("link", { name: "ltm · Home" })).toBeFocused();
+});
+
 test.describe("mobile drawer interactions", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce" });
 
