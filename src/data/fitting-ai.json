@@ -1,0 +1,98 @@
+{
+  "brick-blazer": {
+    "color": "brick-red",
+    "src": "/fitting-room/ai/brick-blazer.webp"
+  },
+  "oat-shirt": {
+    "color": "oat",
+    "src": "/fitting-room/ai/oat-shirt.webp"
+  },
+  "graphite-trouser": {
+    "color": "graphite",
+    "src": "/fitting-room/ai/graphite-trouser.webp"
+  },
+  "brown-midi": {
+    "color": "chestnut",
+    "src": "/fitting-room/ai/brown-midi.webp"
+  },
+  "chalk-tee": {
+    "color": "ivory",
+    "src": "/fitting-room/ai/chalk-tee.webp"
+  },
+  "stone-knit": {
+    "color": "warm-stone",
+    "src": "/fitting-room/ai/stone-knit.webp"
+  },
+  "sand-overshirt": {
+    "color": "sand",
+    "src": "/fitting-room/ai/sand-overshirt.webp"
+  },
+  "ink-blazer": {
+    "color": "ink",
+    "src": "/fitting-room/ai/ink-blazer.webp"
+  },
+  "wine-tee": {
+    "color": "wine",
+    "src": "/fitting-room/ai/wine-tee.webp"
+  },
+  "strata-shirt": {
+    "color": "slate-blue",
+    "src": "/fitting-room/ai/strata-shirt.webp"
+  },
+  "drift-skirt": {
+    "color": "taupe",
+    "src": "/fitting-room/ai/drift-skirt.webp"
+  },
+  "oat-trouser": {
+    "color": "oat",
+    "src": "/fitting-room/ai/oat-trouser.webp"
+  },
+  "wine-skirt": {
+    "color": "wine",
+    "src": "/fitting-room/ai/wine-skirt.webp"
+  },
+  "deep-trouser": {
+    "color": "coffee",
+    "src": "/fitting-room/ai/deep-trouser.webp"
+  },
+  "chalk-skirt": {
+    "color": "ivory",
+    "src": "/fitting-room/ai/chalk-skirt.webp"
+  },
+  "moss-trouser": {
+    "color": "muted-moss",
+    "src": "/fitting-room/ai/moss-trouser.webp"
+  },
+  "slate-skirt": {
+    "color": "slate",
+    "src": "/fitting-room/ai/slate-skirt.webp"
+  },
+  "ink-shift": {
+    "color": "ink",
+    "src": "/fitting-room/ai/ink-shift.webp"
+  },
+  "brick-dress": {
+    "color": "brick-red",
+    "src": "/fitting-room/ai/brick-dress.webp"
+  },
+  "ivory-dress": {
+    "color": "ivory",
+    "src": "/fitting-room/ai/ivory-dress.webp"
+  },
+  "stone-wrap": {
+    "color": "warm-stone",
+    "src": "/fitting-room/ai/stone-wrap.webp"
+  },
+  "moss-midi": {
+    "color": "moss",
+    "src": "/fitting-room/ai/moss-midi.webp"
+  },
+  "blue-wrap": {
+    "color": "slate-blue",
+    "src": "/fitting-room/ai/blue-wrap.webp"
+  },
+  "wine-wrap": {
+    "color": "wine",
+    "src": "/fitting-room/ai/wine-wrap.webp"
+  }
+}
