@@ -6,7 +6,7 @@ import { useCurrency } from "./currency";
 export function CommerceSkeleton({ product = false }: { product?: boolean }) {
   const { locale } = useCurrency();
   const copy = getCommerceCopy(locale);
-  return <main id="content" className="section-shell commerce-skeleton" aria-busy="true">
+  return <main id="content" className="section-shell commerce-skeleton">
     <p role="status" className="sr-only">{copy.loading}</p>
     <div aria-hidden="true" className={product ? "pdp-layout" : ""}>
       {product && <div className="skeleton-block skeleton-art" />}

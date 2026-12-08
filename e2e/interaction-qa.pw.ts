@@ -72,6 +72,22 @@ for (const viewport of screens) {
   }
 }
 
+test.describe("streamed commerce loading states", () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const [path, message] of [
+    ["/en/shop", "Loading the collection…"],
+    ["/vi/shop/brick-blazer", "Đang tải bộ sưu tập…"],
+  ]) {
+    test(`${path} exposes a localized status outside busy regions`, async ({ page }) => {
+      await page.goto(path);
+      const status = page.locator(".commerce-skeleton").getByRole("status");
+      await expect(status).toHaveText(message);
+      expect(await status.evaluate((region) => region.closest('[aria-busy="true"]'))).toBeNull();
+    });
+  }
+});
+
 test("Vietnamese overlays stay opaque and empty states offer recovery", async ({ page }) => {
   await page.setViewportSize(screens[1]);
   await page.goto("/vi");
