@@ -36,7 +36,7 @@
 }
 
 html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-height) + 1rem); }
-html:has(dialog:modal) { scrollbar-gutter: stable; }
+html:has(dialog:modal) { scrollbar-gutter: stable; overscroll-behavior: none; }
 html:has(dialog:modal), body:has(dialog:modal) { overflow: hidden; }
 body { min-width: 0; background: var(--color-paper); color: var(--color-ink); font: 400 1rem/1.6 var(--font-body); }
 h1, h2, h3, .dialog-title { font-family: var(--font-editorial); font-weight: 400; font-optical-sizing: auto; }
@@ -171,6 +171,10 @@ button, summary { cursor: pointer; }
   .desktop-nav { gap: .7rem; }
   .product-caption { grid-template-columns: 1fr; }
   .product-caption p { grid-row: 2; }
+}
+
+@media (740px < width <= 1100px) {
+  .hero-art img { object-fit: contain; }
 }
 
 @media (max-width: 740px) {

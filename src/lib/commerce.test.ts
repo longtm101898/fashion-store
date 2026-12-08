@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { catalog, getProduct, productColors, relatedProducts, sizes } from "./catalog";
-import { catalogColors, filterAndSort, readCategory, type ShopFilters } from "./shop";
+import { catalogColors, filterAndSort, readCategory, readShopQuery, type ShopFilters } from "./shop";
 import { suggestSize } from "./sizing";
 
 const defaults: ShopFilters = { query: "", category: "", size: "", color: "" };
 
 describe("shop filters and sort", () => {
+  it("parses all supported query keys and ignores invalid or repeated values", () => {
+    expect(readShopQuery({ q: " blazer ", category: "tops", size: "M", color: "ink", min: "0", max: "60.5", sort: "price-desc" })).toEqual({
+      query: "blazer", category: "tops", size: "M", color: "ink", range: { minimum: "0", maximum: "60.5" }, sort: "price-desc",
+    });
+    expect(readShopQuery({ q: ["a", "b"], category: "unknown", size: "XXL", color: "unknown", min: "-1", max: "Infinity", sort: "unknown" })).toEqual({
+      query: "", category: "", size: "", color: "", range: { minimum: "", maximum: "" }, sort: "featured",
+    });
+  });
+
   it("combines category, size, variant color, price and accent-insensitive search", () => {
     const results = filterAndSort(catalog, {
       category: "tops", size: "XL", color: "ink", minimum: 1290000, maximum: 1290000, query: "dang suong",

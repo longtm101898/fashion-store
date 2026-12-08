@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { ShopPanel } from "@/components/shop-panel";
 import { getCommerceCopy } from "@/lib/commerce-copy";
 import { storefrontMetadata } from "@/lib/seo";
-import { readCategory } from "@/lib/shop";
+import { readShopQuery } from "@/lib/shop";
 import { isLocale } from "@/lib/store";
 
 type Props = {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ q?: string | string[]; category?: string | string[] }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -19,8 +19,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ShopPage({ params, searchParams }: Props) {
-  const [{ locale }, { q, category }] = await Promise.all([params, searchParams]);
+  const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
-  const query = typeof q === "string" ? q.trim().slice(0, 120) : "";
-  return <ShopPanel key={JSON.stringify([query, category])} locale={locale} initialQuery={query} initialCategory={readCategory(typeof category === "string" ? category : undefined)} />;
+  const initial = readShopQuery(query);
+  return <ShopPanel key={JSON.stringify(initial)} locale={locale} initial={initial} />;
 }

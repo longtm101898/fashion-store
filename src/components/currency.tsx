@@ -34,14 +34,16 @@ function saveCurrency(currency: Currency) {
   window.dispatchEvent(new Event(currencyEvent));
 }
 
-const CurrencyContext = createContext<{ currency: Currency; locale: Locale } | null>(null);
+const CurrencyContext = createContext<{ currency: Currency; locale: Locale; ready: boolean } | null>(null);
+const serverCurrency = () => null;
 
 export function CurrencyProvider({ children, locale }: { children: ReactNode; locale: Locale }) {
   const initial = currencyDefaults[locale];
   const current = useCallback(() => savedCurrency() ?? initial, [initial]);
-  const server = useCallback(() => initial, [initial]);
-  const currency = useSyncExternalStore(subscribe, current, server);
-  const value = useMemo(() => ({ currency, locale }), [currency, locale]);
+  const selection = useSyncExternalStore<Currency | null>(subscribe, current, serverCurrency);
+  const currency = selection ?? initial;
+  const ready = selection !== null;
+  const value = useMemo(() => ({ currency, locale, ready }), [currency, locale, ready]);
   return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>;
 }
 

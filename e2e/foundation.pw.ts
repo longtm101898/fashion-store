@@ -65,6 +65,7 @@ for (const [locale, copy] of [
       const images = page.locator('main img[src^="/garments/"]:not([src$="/campaign.svg"])');
       expect(await images.count()).toBeGreaterThan(0);
       expect(await images.evaluateAll((items) => items.every((img) => /^.+ — .+$/.test(img.getAttribute("alt") ?? "")))).toBe(true);
+      await expect(page.locator('img[alt=""], img:not([alt])')).toHaveCount(0);
       await expect(page.locator("h1")).toHaveCount(1);
       await expect(page.locator("h1")).toBeVisible();
       await expect(page.locator("h1, h2, h3, h4, h5, h6").filter({ hasText: /^\s*$/ })).toHaveCount(0);
@@ -102,6 +103,44 @@ async function expectDialogWrap(page: Page, first: Locator, last: Locator) {
   await expect(first).toBeFocused();
 }
 
+test("intermediate hero art contains the full illustration without changing the mobile or desktop fit", async ({ page }) => {
+  await page.setViewportSize({ width: 845, height: 900 });
+  await page.goto("/vi");
+  const art = page.locator(".hero-art img");
+  await expect(art).toHaveCSS("object-fit", "contain");
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(viewport);
+    await expect(art).toHaveCSS("object-fit", "cover");
+  }
+});
+
+test("home to PDP transition never inserts empty headings and closed dialogs keep localized art", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("ltm.cart", JSON.stringify({ state: { lines: [
+      { productId: "brick-blazer", size: "M", color: "ink", quantity: 1 },
+    ] }, version: 0 }));
+    new MutationObserver(() => {
+      if (Array.from(document.querySelectorAll("h1,h2,h3,h4,h5,h6")).some((heading) => !heading.textContent?.trim())) {
+        document.documentElement?.setAttribute("data-empty-headings", "1");
+      }
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  });
+  await page.goto("/vi");
+  const cartImage = page.locator('.cart-drawer:not([open]) img');
+  await expect(cartImage).toHaveAttribute("alt", "Blazer dáng suông — Đen mực");
+  await page.locator('main a[href="/vi/shop/brick-blazer"]').click();
+  await expect(page.getByRole("heading", { level: 1, name: "Blazer dáng suông" })).toBeVisible();
+  await expect(page.locator("h1")).toHaveCount(1);
+  await expect(page.locator("html")).not.toHaveAttribute("data-empty-headings", "1");
+  await expect(cartImage).toHaveAttribute("alt", "Blazer dáng suông — Đen mực");
+  await page.goto("/vi/shop");
+  const product = page.locator(".shop-grid article").filter({ has: page.getByRole("heading", { name: "Blazer dáng suông", exact: true }) });
+  await product.locator(".quick-view-button").click();
+  await expect(page.locator(".quick-view[open] img")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator('.quick-view:not([open]) img')).toHaveAttribute("alt", "Blazer dáng suông — Đỏ gạch");
+});
+
 test("Escape focuses the wordmark when resizing hides the open menu's trigger", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/en");
@@ -120,6 +159,34 @@ test("Escape focuses the wordmark when resizing hides the open menu's trigger", 
 
 test.describe("mobile drawer interactions", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce" });
+
+  test("wheel and touch gestures on scrims cannot scroll the document", async ({ page }) => {
+    await page.goto("/en");
+    const input = await page.context().newCDPSession(page);
+    const scroll = () => page.evaluate(() => window.scrollY);
+    async function swipe(x: number) {
+      await input.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: 650 }] });
+      for (const y of [600, 525, 450, 375, 300]) {
+        await input.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y }] });
+      }
+      await input.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    }
+    await page.locator(".hero h1").waitFor();
+    await swipe(180);
+    await expect.poll(scroll).toBeGreaterThan(0);
+    for (const [name, x] of [["Menu", 375], ["Bag (0)", 15]] as const) {
+      await page.getByRole("button", { name, exact: true }).click();
+      const drawer = page.locator("dialog[open]");
+      await expect(drawer).toBeVisible();
+      const before = await scroll();
+      await page.mouse.move(x, 650);
+      await page.mouse.wheel(0, 400);
+      await swipe(x);
+      expect(await scroll()).toBe(before);
+      await page.keyboard.press("Escape");
+      await expect(drawer).toHaveCount(0);
+    }
+  });
 
   test("cart and menu reserve a tappable scrim and restore trigger focus", async ({ page }) => {
     await page.goto("/en");

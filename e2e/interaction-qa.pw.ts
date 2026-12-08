@@ -50,10 +50,11 @@ for (const viewport of screens) {
         await expect(page.locator(".site-header")).toHaveCSS("background-color", "rgb(247, 243, 235)");
         await auditTargets(page);
         if (route === "/shop/brick-blazer") {
-          const purchase = page.locator(".pdp-purchase button[type=submit]");
+          const main = page.getByRole("main");
+          const purchase = main.locator(".pdp-purchase button[type=submit]");
           await expect(purchase).toHaveCSS("background-color", "rgb(157, 50, 42)");
           if (viewport.width === 390) {
-            const sticky = page.locator(".sticky-purchase");
+            const sticky = main.locator(".sticky-purchase");
             await expect(sticky).toHaveAttribute("data-visible", "false");
             await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
             await expect(sticky).toHaveAttribute("data-visible", "true");
