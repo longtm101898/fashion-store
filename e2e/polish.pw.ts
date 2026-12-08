@@ -41,7 +41,7 @@ test("localized product pages expose matching offers, canonical URLs and social 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 });
 
-test("reduced motion keeps the gallery zoom and dialog usable without animation", async ({ page }) => {
+test("reduced motion keeps fabric inspection and dialog usable without animation", async ({ page }) => {
   await page.goto("/en/shop/brick-blazer");
   const gallery = page.locator(".gallery-frame img");
   const bag = page.getByRole("dialog", { name: "Bag" });
@@ -52,9 +52,11 @@ test("reduced motion keeps the gallery zoom and dialog usable without animation"
   await expect(bag).toBeHidden();
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.getByRole("button", { name: "Fabric detail" }).click();
   await expect(gallery).toHaveCSS("transition-duration", "0s");
-  await expect(gallery).toHaveCSS("transform", "matrix(1.85, 0, 0, 1.85, 0, 0)");
+  await page.getByRole("button", { name: "Fabric detail" }).click();
+  const crop = page.locator(".fabric-crop");
+  await expect(crop).toBeVisible();
+  await expect(crop).toHaveCSS("transform", "none");
   await page.getByRole("button", { name: "Bag (0)" }).click();
   await expect(bag).toBeVisible();
   await expect(bag).toHaveCSS("animation-name", "none");

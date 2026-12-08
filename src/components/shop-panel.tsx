@@ -2,8 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { catalog, productAlt, productImage, sizes, tryOnCategories, type Product } from "@/lib/catalog";
+import { flushSync } from "react-dom";
+import { useEffect, useId, useRef, useState } from "react";
+import { useCart } from "@/lib/cart";
+import { catalog, productAlt, productColors, productImage, sizes, tryOnCategories, type Product, type Size } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
 import { getDictionary } from "@/lib/dictionary";
 import { catalogColors, filterAndSort, readCategory, sortOptions, type ShopFilters, type Sort } from "@/lib/shop";
@@ -14,29 +16,70 @@ import { ProductCard } from "./product-card";
 
 const emptyRange = { minimum: "", maximum: "" };
 
-function QuickView({ product, locale, onClose }: { product: Product | null; locale: Locale; onClose: () => void }) {
-  const copy = getCommerceCopy(locale);
+type Preview = { product: Product; color: number };
+
+function QuickView({ preview, locale, onClose }: { preview: Preview | null; locale: Locale; onClose: () => void }) {
   const dictionary = getDictionary(locale);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (product && !dialog.current?.open) dialog.current?.showModal();
-  }, [product]);
+    if (preview && !dialog.current?.open) dialog.current?.showModal();
+  }, [preview]);
 
-  return (
-    <dialog ref={dialog} className="quick-view" aria-labelledby="quick-title" onKeyDown={wrapDialogFocus} onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
-      {product && <div className="quick-view-inner">
-        <button type="button" className="utility quick-close" aria-label={dictionary.close} onClick={() => dialog.current?.close()}><span aria-hidden="true">×</span></button>
-        <Image src={productImage(product.id)} alt={productAlt(product, locale)} width={480} height={640} />
-        <div className="quick-copy">
-          <p className="accent eyebrow">{copy.quickView}</p>
-          <p className="dialog-title" id="quick-title">{product.name[locale]}</p>
-          <Price amounts={product.price} />
-          <dl><div><dt>{copy.color}</dt><dd>{product.color[locale]}</dd></div><div><dt>{copy.size}</dt><dd>{product.sizes.join(" / ")}</dd></div></dl>
-          <Link className="button button-primary" href={`/${locale}/shop/${product.id}`} onClick={() => dialog.current?.close()}>{copy.detail} <span aria-hidden="true">↗</span></Link>
-        </div>
-      </div>}
-    </dialog>
-  );
+  function close() {
+    flushSync(onClose);
+    dialog.current?.close();
+  }
+
+  return <dialog ref={dialog} className="quick-view" aria-labelledby="quick-title" onKeyDown={wrapDialogFocus}
+    onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
+    {preview && <div className="quick-view-inner">
+      <button type="button" className="utility quick-close" aria-label={dictionary.close} onClick={close}><span aria-hidden="true">×</span></button>
+      <QuickPurchase preview={preview} locale={locale} onClose={close} />
+    </div>}
+  </dialog>;
+}
+
+function QuickPurchase({ preview, locale, onClose }: { preview: Preview; locale: Locale; onClose: () => void }) {
+  const { product } = preview;
+  const copy = getCommerceCopy(locale);
+  const add = useCart((state) => state.add);
+  const [color, setColor] = useState(preview.color);
+  const [size, setSize] = useState<Size | null>(null);
+  const [invalid, setInvalid] = useState(false);
+  const error = useId();
+  const firstSize = useRef<HTMLInputElement>(null);
+  const colors = productColors(product);
+  return <>
+    <Image src={productImage(product.id, color > 0)} alt={productAlt(product, locale, color > 0)} width={480} height={640} />
+    <div className="quick-copy">
+      <p className="accent eyebrow">{copy.quickView}</p>
+      <p className="dialog-title" id="quick-title">{product.name[locale]}</p>
+      <Price amounts={product.price} />
+      <form className="product-options" onSubmit={(event) => {
+        event.preventDefault();
+        if (!size) { setInvalid(true); firstSize.current?.focus(); return; }
+        onClose();
+        add({ productId: product.id, color: colors[color].id, size });
+      }}>
+        <fieldset><legend>{copy.color}</legend><div className="option-list">
+          {colors.map((option, index) => <label className="variant-option" key={option.id}>
+            <input type="radio" name="quick-color" checked={color === index} onChange={() => setColor(index)} />
+            <span><i aria-hidden="true" style={{ backgroundColor: option.tone }} />{option.name[locale]}</span>
+          </label>)}
+        </div></fieldset>
+        <fieldset><legend>{copy.chooseSize}</legend><div className="option-list">
+          {product.sizes.map((option, index) => <label className="variant-option" key={option}>
+            <input ref={index === 0 ? firstSize : undefined} type="radio" name="quick-size" checked={size === option}
+              aria-describedby={invalid ? error : undefined} onChange={() => { setSize(option); setInvalid(false); }} />
+            <span>{option}</span>
+          </label>)}
+        </div></fieldset>
+        {invalid && <p id={error} role="alert" className="field-error">{copy.choosePrompt}</p>}
+        <button type="submit" className="button button-primary">{copy.addToCart}</button>
+        <Link className="button button-outline" href={`/${locale}/shop/${product.id}`} onClick={onClose}>{copy.detail} <span aria-hidden="true">↗</span></Link>
+      </form>
+    </div>
+  </>;
 }
 
 export function ShopPanel({ locale, initialQuery, initialCategory }: { locale: Locale; initialQuery: string; initialCategory: ShopFilters["category"] }) {
@@ -49,7 +92,15 @@ export function ShopPanel({ locale, initialQuery, initialCategory }: { locale: L
   const [color, setColor] = useState("");
   const [ranges, setRanges] = useState<Partial<Record<Currency, typeof emptyRange>>>({});
   const [sort, setSort] = useState<Sort>("featured");
-  const [selected, setSelected] = useState<Product | null>(null);
+  const [selected, setSelected] = useState<Preview | null>(null);
+  const filters = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const media = matchMedia("(min-width: 741px)");
+    function sync() { if (filters.current) filters.current.open = media.matches; }
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
   const range = ranges[currency] ?? emptyRange;
   const minimum = range.minimum === "" ? undefined : Number(range.minimum);
   const maximum = range.maximum === "" ? undefined : Number(range.maximum);
@@ -69,6 +120,16 @@ export function ShopPanel({ locale, initialQuery, initialCategory }: { locale: L
     updateUrl("q", ""); updateUrl("category", "");
   }
 
+  const chips: { id: string; label: string; remove: () => void }[] = [];
+  if (query.trim()) chips.push({ id: "q", label: query.trim(), remove: () => { setQuery(""); updateUrl("q", ""); } });
+  if (category) chips.push({ id: "category", label: dictionary[category], remove: () => { setCategory(""); updateUrl("category", ""); } });
+  if (size) chips.push({ id: "size", label: size, remove: () => setSize("") });
+  if (color) chips.push({ id: "color", label: catalogColors(catalog, locale).find((item) => item.id === color)?.name[locale] ?? color, remove: () => setColor("") });
+  for (const bound of ["minimum", "maximum"] as const) {
+    if (range[bound]) chips.push({ id: bound, label: `${copy[bound]}: ${range[bound]} ${currency}`,
+      remove: () => setRanges({ ...ranges, [currency]: { ...range, [bound]: "" } }) });
+  }
+
   return (
     <main className="commerce-page" id="content" tabIndex={-1}>
       <div className="commerce-intro">
@@ -80,8 +141,8 @@ export function ShopPanel({ locale, initialQuery, initialCategory }: { locale: L
         </div>
       </div>
       <div className="section-shell shop-layout">
-        <details className="shop-filters" open>
-          <summary>{copy.filters}</summary>
+        <details ref={filters} className="shop-filters">
+          <summary>{copy.filters}{chips.length > 0 && <span className="filter-count"> ({chips.length})</span>}</summary>
           <div className="filter-fields">
             <label className="control-label">{copy.searchShop}<input type="search" maxLength={120} value={query} onChange={(event) => { setQuery(event.currentTarget.value); updateUrl("q", event.currentTarget.value); }} /></label>
             <label className="control-label">{copy.category}<select value={category} onChange={(event) => { const value = readCategory(event.currentTarget.value); setCategory(value); updateUrl("category", value); }}><option value="">{copy.all}</option>{tryOnCategories.map((item) => <option key={item} value={item}>{dictionary[item]}</option>)}</select></label>
@@ -94,7 +155,7 @@ export function ShopPanel({ locale, initialQuery, initialCategory }: { locale: L
               </div>
               {invalidRange && <p id="price-error" className="field-error" role="alert">{copy.priceError}</p>}
             </fieldset>
-            <button type="button" className="button button-outline clear-filters" onClick={clear}>{copy.clear}</button>
+            {products.length > 0 && <button type="button" className="button button-outline clear-filters" onClick={clear}>{copy.clear}</button>}
           </div>
         </details>
         <section className="shop-results" aria-label={dictionary.shop}>
@@ -102,10 +163,21 @@ export function ShopPanel({ locale, initialQuery, initialCategory }: { locale: L
             <p role="status">{products.length} {dictionary.products}</p>
             <label className="control-label">{copy.sort}<select value={sort} onChange={(event) => setSort(sortOptions.find((option) => option === event.currentTarget.value) ?? "featured")}>{sortOptions.map((option) => <option key={option} value={option}>{copy[option]}</option>)}</select></label>
           </div>
-          {products.length ? <div className="product-grid shop-grid">{products.map((product) => <ProductCard key={product.id} product={product} locale={locale} heading="h2" onQuickView={setSelected} />)}</div> : !invalidRange && <p className="empty-results">{copy.noResults}</p>}
+          {chips.length > 0 && <ul className="filter-chips">{chips.map((chip) => <li key={chip.id}><button type="button" aria-label={`${copy.removeFilter}: ${chip.label}`}
+            onClick={chip.remove}>{chip.label} <span aria-hidden="true">×</span></button></li>)}</ul>}
+          {products.length ? <div className="product-grid shop-grid">{products.map((product) => <ProductCard key={product.id} product={product} locale={locale} heading="h2" onQuickView={(item, previewColor) => setSelected({ product: item, color: previewColor })} />)}</div> :
+            <div className="empty-results">
+              <p>{invalidRange ? copy.priceError : copy.noResults}</p>
+              <button type="button" className="button button-primary" onClick={clear}>{copy.clear}</button>
+              <nav aria-label={copy.category}>{tryOnCategories.map((item) =>
+                <Link key={item} className="editorial-link" href={`/${locale}/shop?category=${item}`} onClick={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault(); clear(); setCategory(item); updateUrl("category", item);
+                }}>{dictionary[item]}</Link>)}</nav>
+            </div>}
         </section>
       </div>
-      <QuickView product={selected} locale={locale} onClose={() => setSelected(null)} />
+      <QuickView preview={selected} locale={locale} onClose={() => setSelected(null)} />
     </main>
   );
 }
