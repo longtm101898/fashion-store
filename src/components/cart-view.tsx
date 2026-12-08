@@ -10,6 +10,7 @@ import { getDictionary } from "@/lib/dictionary";
 import { cartLineKey, cartSubtotal, maxQuantity, resolveVariant } from "@/lib/order";
 import { formatPrice, type Locale } from "@/lib/store";
 import { useCurrency } from "./currency";
+import { wrapDialogFocus } from "./dialog-focus";
 
 export function OrderTotals({ subtotal, shipping }: { subtotal: number; shipping?: number }) {
   const { locale, currency } = useCurrency();
@@ -62,7 +63,6 @@ export function CartDrawer({ locale }: { locale: Locale }) {
   const dictionary = getDictionary(locale);
   const { currency } = useCurrency();
   const lines = useCart((state) => state.lines);
-  const open = useCartDrawer((state) => state.open);
   const setOpen = useCartDrawer((state) => state.setOpen);
   const ready = useCartReady();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -70,14 +70,20 @@ export function CartDrawer({ locale }: { locale: Locale }) {
 
   useEffect(() => {
     const element = dialog.current;
-    if (open && element && !element.open) {
-      element.showModal();
-      closeButton.current?.focus();
-    } else if (!open && element?.open) element.close();
-  }, [open]);
+    if (!element) return;
+    const syncDialog = ({ open }: ReturnType<typeof useCartDrawer.getState>) => {
+      if (open && !element.open) {
+        element.showModal();
+        closeButton.current?.focus();
+      } else if (!open && element.open) element.close();
+    };
+    syncDialog(useCartDrawer.getState());
+    return useCartDrawer.subscribe(syncDialog);
+  }, []);
 
-  const close = () => dialog.current?.close();
-  return <dialog ref={dialog} className="cart-drawer" aria-labelledby="cart-drawer-title" onClose={() => setOpen(false)} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
+  const close = () => setOpen(false);
+  return <dialog ref={dialog} className="cart-drawer" aria-labelledby="cart-drawer-title" onKeyDown={wrapDialogFocus}
+    onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
     <div className="cart-drawer-body">
       <div className="cart-drawer-head">
         <div><p className="eyebrow accent">{copy.collection}</p><p className="dialog-title" id="cart-drawer-title">{dictionary.bag}</p></div>

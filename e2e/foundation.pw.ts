@@ -1,10 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 for (const [locale, copy] of [
   ["vi", {
     missing: "Không tìm thấy trang.", home: "Trang chủ", shop: "Cửa hàng", search: "Tìm kiếm", bag: "Giỏ hàng (0)",
     email: "Email nhận thư", save: "Lưu email", invalid: "Nhập địa chỉ email hợp lệ.", saved: "Đã lưu email trong trình duyệt này.",
-    policy: "Vận chuyển · Đổi trả", policyBody: "Bạn có thể thử các bước đặt hàng", lookbook: "Xem áo trong bộ sưu tập",
+    policy: "Vận chuyển · Đổi trả", policyBody: "Bạn có thể thử các bước đặt hàng", lookbook: "Về bộ sưu tập",
   }],
   ["en", {
     missing: "Page not found.", home: "Home", shop: "Shop", search: "Search", bag: "Bag (0)",
@@ -76,3 +76,78 @@ for (const [locale, copy] of [
     }
   });
 }
+
+async function expectDialogWrap(page: Page, first: Locator, last: Locator) {
+  await first.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(last).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(first).toBeFocused();
+}
+
+test.describe("mobile drawer interactions", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce" });
+
+  test("cart and menu reserve a tappable scrim and restore trigger focus", async ({ page }) => {
+    await page.goto("/en");
+    for (const [name, side] of [["Bag (0)", "left"], ["Menu", "right"]] as const) {
+      const trigger = page.getByRole("button", { name, exact: true });
+      await trigger.tap();
+      const drawer = page.getByRole("dialog");
+      await expect(drawer).toBeVisible();
+      const gutter = await drawer.evaluate((element, side) => {
+        const rect = element.getBoundingClientRect();
+        return side === "left" ? rect.left : window.innerWidth - rect.right;
+      }, side);
+      expect(gutter).toBeGreaterThanOrEqual(48);
+      await page.touchscreen.tap(side === "left" ? gutter / 2 : 390 - gutter / 2, 420);
+      await expect(drawer).toBeHidden();
+      await expect(trigger).toBeFocused();
+    }
+  });
+
+  test("Escape hands focus back before the next activation, even in the same turn", async ({ page }) => {
+    await page.goto("/en");
+    for (const name of ["Bag (0)", "Menu"]) {
+      const trigger = page.getByRole("button", { name, exact: true });
+      const drawer = page.getByRole("dialog");
+      await trigger.focus();
+      await page.keyboard.press("Enter");
+      await expect(drawer).toBeVisible();
+      await trigger.evaluate((button: HTMLButtonElement) => {
+        // Native focus restoration precedes the queued close event. Activate in that gap.
+        button.addEventListener("focus", () => queueMicrotask(() => button.click()), { once: true });
+      });
+      await page.keyboard.press("Escape");
+      await expect(drawer.getByRole("button", { name: "Close" })).toBeFocused();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Enter");
+      await expect(drawer).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+    }
+  });
+
+  test("Tab and Shift+Tab wrap inside drawers and quick view without stopping on the body", async ({ page }) => {
+    await page.goto("/en/shop/brick-blazer");
+    await page.getByRole("radio", { name: "M", exact: true }).check();
+    await page.getByRole("button", { name: "Add to bag" }).click();
+    const drawer = page.getByRole("dialog");
+    const close = drawer.getByRole("button", { name: "Close" });
+    await expectDialogWrap(page, close, drawer.getByRole("link", { name: "View bag" }));
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await expectDialogWrap(page, close, drawer.getByRole("link", { name: "Try on" }));
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await drawer.getByRole("searchbox").fill("blazer");
+    await expectDialogWrap(page, close, drawer.getByRole("link").last());
+    await page.keyboard.press("Escape");
+
+    await page.goto("/en/shop");
+    await page.getByRole("button", { name: "Quick view: Relaxed blazer" }).click();
+    await expectDialogWrap(page, close, drawer.getByRole("link").last());
+  });
+});

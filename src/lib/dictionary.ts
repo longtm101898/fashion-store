@@ -40,7 +40,7 @@ const vi = {
   lookbookLabel: "03 / Lookbook",
   lookbookTitle: "Tủ đồ cho những ngày thường.",
   lookbookText: "Blazer dáng suông, sơ mi và áo thun: ba cách bắt đầu một bộ đồ mặc hằng ngày.",
-  lookbookShop: "Xem áo trong bộ sưu tập",
+  lookbookShop: "Về bộ sưu tập",
   fittingLabel: "04 / Phòng thử",
   fittingTitle: "Thử trước khi chọn.",
   fittingText: "Xem ảnh giả lập trang phục bạn chọn trên người mẫu của shop.",

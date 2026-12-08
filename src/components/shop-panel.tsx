@@ -9,6 +9,7 @@ import { getDictionary } from "@/lib/dictionary";
 import { catalogColors, filterAndSort, readCategory, sortOptions, type ShopFilters, type Sort } from "@/lib/shop";
 import type { Currency, Locale } from "@/lib/store";
 import { Price, useCurrency } from "./currency";
+import { wrapDialogFocus } from "./dialog-focus";
 import { ProductCard } from "./product-card";
 
 const emptyRange = { minimum: "", maximum: "" };
@@ -22,7 +23,7 @@ function QuickView({ product, locale, onClose }: { product: Product | null; loca
   }, [product]);
 
   return (
-    <dialog ref={dialog} className="quick-view" aria-labelledby="quick-title" onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
+    <dialog ref={dialog} className="quick-view" aria-labelledby="quick-title" onKeyDown={wrapDialogFocus} onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       {product && <div className="quick-view-inner">
         <button type="button" className="utility quick-close" aria-label={dictionary.close} onClick={() => dialog.current?.close()}><span aria-hidden="true">×</span></button>
         <Image src={productImage(product.id)} alt={productAlt(product, locale)} width={480} height={640} />

@@ -25,6 +25,7 @@
   --header-height: 4.5rem;
   --surface-header-solid: #f7f3eb;
   --surface-drawer-solid: #fffcf6;
+  --drawer-scrim-gutter: 3rem;
   --badge-clearance: clamp(2.5rem, 6vw, 5rem);
   --motion: 160ms ease;
   --hero-split: 49%;
@@ -169,7 +170,7 @@ button, summary { cursor: pointer; }
   .mobile-menu { display: inline-flex; }
   .wordmark { font-size: 2.75rem; }
   .locale span, .currency-switch span:last-child { display: none; }
-  .site-dialog[data-panel="menu"] { inset: 0 auto 0 0; width: min(20rem, calc(100% - 3rem)); height: 100dvh; max-height: none; border-radius: 0 var(--radius-drawer) var(--radius-drawer) 0; }
+  .site-dialog[data-panel="menu"] { inset: 0 auto 0 0; width: min(20rem, calc(100% - var(--drawer-scrim-gutter))); height: 100dvh; max-height: none; border-radius: 0 var(--radius-drawer) var(--radius-drawer) 0; }
   .hero { grid-template-columns: 1fr; min-height: 0; }
   .hero-copy { padding: 2.15rem var(--gutter) 2rem; }
   .hero h1 { font-size: clamp(3.85rem, 12vw, 6rem); margin: 1rem 0 .85rem; }

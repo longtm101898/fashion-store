@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { syncCartAcrossTabs, useCart, useCartDrawer } from "@/lib/cart";
 import { productAlt, productImage, searchCatalog } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
@@ -12,6 +13,7 @@ import { otherLocale, type Locale } from "@/lib/store";
 import { fittingPath } from "@/lib/try-on";
 import { CartDrawer } from "./cart-view";
 import { Price, useCurrency } from "./currency";
+import { wrapDialogFocus } from "./dialog-focus";
 
 const paths = {
   menu: "M4 6h16M4 12h16M4 18h16",
@@ -69,7 +71,10 @@ export function SiteHeader({ locale }: { locale: Locale }) {
     }
   }, [panel]);
 
-  const close = () => dialog.current?.close();
+  function close() {
+    flushSync(() => setPanel(null));
+    dialog.current?.close();
+  }
 
   return (
     <>
@@ -88,7 +93,8 @@ export function SiteHeader({ locale }: { locale: Locale }) {
           </div>
         </div>
       </header>
-      <dialog ref={dialog} className="site-dialog" data-panel={panel} aria-labelledby="site-dialog-title" onClose={() => setPanel(null)} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
+      <dialog ref={dialog} className="site-dialog" data-panel={panel} aria-labelledby="site-dialog-title" onKeyDown={wrapDialogFocus}
+        onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
         {panel && <div className="dialog-content">
           <div className="dialog-head"><p className="dialog-title" id="site-dialog-title">{messages[panel]}</p><button type="button" className="utility" aria-label={messages.close} onClick={close}><Icon name="close" /></button></div>
           {panel === "menu" && <nav className="drawer-nav" aria-label={messages.menu}>{navigation.map(([name, href]) => <Link key={name} href={`/${locale}${href}`} onClick={close} aria-current={href === path ? "page" : undefined}>{messages[name]} <span aria-hidden="true">↗</span></Link>)}</nav>}
