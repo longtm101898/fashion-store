@@ -10,9 +10,10 @@
 .fitting-note { color: var(--color-stone); font-size: .84rem; }
 .fitting-room .button:is(:disabled, [aria-disabled="true"]) { color: var(--color-stone); background: var(--color-paper); border-color: var(--color-stone); cursor: not-allowed; transform: none; }
 .fitting-garments { min-width: 0; margin-block: .8rem; }
-.fitting-categories { display: flex; flex-wrap: wrap; gap: .35rem; }
-.fitting-categories .button { min-height: 44px; padding-inline: .6rem; }
-.fitting-categories .button[aria-pressed="true"]:not(:disabled) { background: var(--color-ink); color: var(--color-chalk); border-color: var(--color-ink); }
+.fitting-categories, .fitting-look-switch { display: flex; flex-wrap: wrap; gap: .35rem; }
+.fitting-look-switch { margin-bottom: .6rem; }
+:is(.fitting-categories, .fitting-look-switch) .button { min-height: 44px; padding-inline: .6rem; }
+:is(.fitting-categories, .fitting-look-switch) .button[aria-pressed="true"]:not(:disabled) { background: var(--color-ink); color: var(--color-chalk); border-color: var(--color-ink); }
 .fitting-cards { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(6rem, 18vw, 7.25rem); gap: .55rem; overflow-x: auto; padding: .3rem .25rem .6rem; margin: .35rem -.25rem 0; }
 .fitting-card { display: grid; align-content: start; width: 100%; height: 100%; color: var(--color-ink); background: var(--color-paper); border: 1px solid var(--color-stone); border-radius: var(--radius-control); text-align: left; cursor: pointer; }
 .fitting-card img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; background: var(--color-sand); }
@@ -30,7 +31,8 @@
 .fitting-preview, .fitting-comparison { margin-block: .85rem 1rem; }
 .fitting-preview img, .fitting-split { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; object-position: center 38%; background: var(--color-sand); }
 .fitting-preview figcaption { padding-top: .45rem; color: var(--color-stone); }
-.fitting-comparison-labels { display: flex; justify-content: space-between; margin-bottom: .45rem; font-size: .8rem; font-weight: 600; }
+.fitting-comparison-labels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-bottom: .45rem; font-size: .8rem; font-weight: 600; }
+.fitting-comparison-labels span:last-child { text-align: end; }
 .fitting-split { --handle-size: 2.75rem; position: relative; }
 .fitting-split canvas { width: 100%; height: 100%; }
 .fitting-before, .fitting-after { position: absolute; inset: 0; }
@@ -46,6 +48,7 @@
 .fitting-split + .fitting-note { margin-top: .55rem; }
 .fitting-color { width: max-content; max-width: 100%; margin-top: .65rem; }
 .fitting-result-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .65rem; }
+.fitting-result-switch { flex-basis: 100%; margin-bottom: 0; }
 .fitting-placement-drag { position: absolute; inset: 0; cursor: grab; touch-action: pinch-zoom; }
 .fitting-placement-drag:active { cursor: grabbing; }
 .fitting-placement { min-width: 0; margin-top: .75rem; }
@@ -55,7 +58,8 @@
 .fitting-progress, .fitting-result-status { font-size: .9rem; font-weight: 600; }
 .fitting-progress { border-left: 3px solid var(--color-brick); padding: .6rem .8rem; background: var(--color-paper); scroll-margin-bottom: 1rem; }
 .fitting-fallback-title { font-size: 1.5rem; margin-top: .8rem; }
-.fitting-items { margin-top: 1.25rem; display: grid; gap: 1rem; }
+.fitting-items { margin-top: 1.25rem; }
+.fitting-look-items { display: grid; gap: 1rem; margin-top: .45rem; }
 .fitting-item { border-top: 1px solid var(--color-seam); padding-top: .9rem; }
 .fitting-item-intro, .fitting-item-actions { display: flex; align-items: center; gap: .75rem; }
 .fitting-item-intro h3 { font-size: 1.5rem; line-height: 1.1; }

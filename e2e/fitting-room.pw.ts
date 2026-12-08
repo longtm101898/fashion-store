@@ -34,7 +34,7 @@ test("PDP deep-links to fitting room; the preselected sample can be compared and
   await slider.focus();
   await page.keyboard.press("ArrowRight");
   await expect(slider).toHaveValue("51");
-  await expect(slider).toHaveAttribute("aria-valuetext", "After · Overlay: 49%");
+  await expect(slider).toHaveAttribute("aria-valuetext", "Look A · Pose fit: 49%");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download preview" }).click();
   expect((await download).suggestedFilename()).toBe("ltm-outfit-preview.png");
@@ -84,7 +84,8 @@ test("the comparison waits for the AI sample, supports drag and keyboard, and do
   await expect(slider).toBeVisible();
   await expect(status).toContainText("Comparison ready.");
   await expect(status).toContainText("AI-generated sample image of the model");
-  await expect(after).toHaveAccessibleName("After · AI sample");
+  await expect(page.locator(".fitting-before")).toHaveAccessibleName("Original");
+  await expect(after).toHaveAccessibleName("Look A · AI sample");
   await expect(page.getByRole("button", { name: "Adjust placement" })).toHaveCount(0);
   expect(localRenderRequests).toEqual([]);
   await expect(status).toBeFocused();
@@ -140,7 +141,7 @@ test("blocked AI and pose assets still produce a downloadable and adjustable pre
   await page.getByRole("button", { name: "Preview outfit" }).click();
   await expect(page.getByRole("slider", { name: "Reveal outfit preview" })).toBeVisible();
   await expect(page.locator(".fitting-frame-status")).toContainText("No reliable pose was available.");
-  await expect(page.locator(".fitting-after")).toHaveAccessibleName("After · Overlay");
+  await expect(page.locator(".fitting-after")).toHaveAccessibleName("Look A · Overlay");
   await page.getByRole("button", { name: "Adjust placement" }).click();
   const scale = page.getByRole("slider", { name: "Scale" });
   await scale.press("ArrowRight");
@@ -148,6 +149,53 @@ test("blocked AI and pose assets still produce a downloadable and adjustable pre
   const file = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download preview" }).click();
   expect((await file).suggestedFilename()).toBe("ltm-outfit-preview.png");
+});
+
+test("compares two looks, swaps their rendered sides, and adds Look B in its own size and color", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto("/en/fitting-room?product=brick-blazer");
+  const picker = page.getByRole("group", { name: "Look to edit" });
+  await picker.getByRole("button", { name: "Look B" }).click();
+  const blazer = page.getByRole("button", { name: "Relaxed blazer", exact: true });
+  await expect(blazer).toHaveAttribute("aria-pressed", "false");
+  await blazer.click();
+  await page.getByRole("combobox", { name: "Color" }).selectOption("1");
+  await page.getByRole("button", { name: "Preview outfit" }).click();
+
+  const left = page.locator(".fitting-before");
+  const right = page.locator(".fitting-after");
+  await expect(left).toHaveAccessibleName("Look A · AI sample");
+  await expect(right).toHaveAccessibleName("Look B · Pose fit", { timeout: 10000 });
+  await expect(page.locator(".fitting-frame-status")).toHaveAttribute("aria-live", "polite");
+  const pixels = (side: typeof left) => side.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  const [firstA, firstB] = await Promise.all([pixels(left), pixels(right)]);
+  expect(firstA).not.toEqual(firstB);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+  const groupA = page.getByRole("group", { name: "Look A", exact: true });
+  const groupB = page.getByRole("group", { name: "Look B", exact: true });
+  const sizeA = groupA.getByRole("combobox", { name: "Select a size : Relaxed blazer" });
+  const sizeB = groupB.getByRole("combobox", { name: "Select a size : Relaxed blazer" });
+  await sizeA.selectOption("S");
+  await sizeB.selectOption("M");
+  await groupB.getByRole("button", { name: "Add to bag : Relaxed blazer" }).click();
+  const bag = page.getByRole("dialog", { name: "Bag" });
+  await expect(bag.getByText(/Ink.*M/)).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await picker.getByRole("button", { name: "Swap A/B" }).click();
+  await expect(left).toHaveAccessibleName("Look A · Pose fit");
+  await expect(right).toHaveAccessibleName("Look B · AI sample");
+  expect(await pixels(left)).toBe(firstB);
+  expect(await pixels(right)).toBe(firstA);
+  await expect(sizeA).toHaveValue("M");
+  await expect(sizeB).toHaveValue("S");
+
+  const resultPicker = page.getByRole("group", { name: "Look to download or adjust" });
+  await resultPicker.getByRole("button", { name: "Look A" }).click();
+  const png = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download preview · Look A" }).click();
+  expect(await readFile(await (await png).path())).toEqual(Buffer.from(firstB.split(",")[1], "base64"));
 });
 
 test.describe("mobile comparison gestures", () => {
