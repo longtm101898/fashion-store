@@ -7,7 +7,7 @@ import { catalog, getProduct, productColors, productImage, tryOnCategories, type
 import { getCommerceCopy } from "@/lib/commerce-copy";
 import { getDictionary } from "@/lib/dictionary";
 import { getFittingCopy } from "@/lib/fitting-copy";
-import { initialLooks, lookSlots, selectLookPiece, swapLooks, type LookSlot } from "@/lib/fitting-looks";
+import { initialLooks, lookSlots, selectLookPiece, swapLooks, type LookPlacements, type LookSlot } from "@/lib/fitting-looks";
 import type { GarmentChoice, Outfit } from "@/lib/fitting-overlay";
 import { preparePreview, type Preview } from "@/lib/fitting-overlay-client";
 import type { Locale } from "@/lib/store";
@@ -33,8 +33,9 @@ function Step({ number, title, children }: { number: string; title: string; chil
   </section>;
 }
 
-function OutfitItem({ product, locale, alternate, fallback }: { product: Product; locale: Locale; alternate: boolean; fallback?: boolean }) {
-  const [size, setSize] = useState<Size | "">("");
+function OutfitItem({ product, locale, alternate, fallback, size, setSize }: {
+  product: Product; locale: Locale; alternate: boolean; fallback?: boolean; size: Size | ""; setSize: (size: Size | "") => void;
+}) {
   const add = useCart((state) => state.add);
   const copy = getFittingCopy(locale);
   const commerce = getCommerceCopy(locale);
@@ -83,8 +84,8 @@ export function FittingRoom({ locale, initial, initialAlternate }: { locale: Loc
   const needs = !hasLooks ? copy.needOutfit : "";
   const actionStatus = pending ? copy.waiting : failed ? copy.frameError : run.state === "done" ? copy.frameReady : needs;
   const comparisons = run.state === "done" ? {
-    A: run.previews[looks.A.id] && { id: looks.A.id, slot: "A" as const, preview: run.previews[looks.A.id]! },
-    B: run.previews[looks.B.id] && { id: looks.B.id, slot: "B" as const, preview: run.previews[looks.B.id]! },
+    A: run.previews[looks.A.id] && { id: looks.A.id, placements: looks.A.placements, slot: "A" as const, preview: run.previews[looks.A.id]! },
+    B: run.previews[looks.B.id] && { id: looks.B.id, placements: looks.B.placements, slot: "B" as const, preview: run.previews[looks.B.id]! },
   } : {};
   useEffect(() => () => request.current?.abort(), []);
 
@@ -104,6 +105,14 @@ export function FittingRoom({ locale, initial, initialAlternate }: { locale: Loc
     if (request.current) return;
     setRun({ state: "idle" });
     setLooks((current) => selectLookPiece(current, active, category, piece));
+  }
+
+  function setLookPlacements(slot: LookSlot, placements: LookPlacements) {
+    setLooks((current) => ({ ...current, [slot]: { ...current[slot], placements } }));
+  }
+
+  function setLookSize(slot: LookSlot, category: TryOnCategory, size: Size | "") {
+    setLooks((current) => ({ ...current, [slot]: { ...current[slot], sizes: { ...current[slot].sizes, [category]: size } } }));
   }
 
   async function start(trigger: HTMLButtonElement) {
@@ -192,7 +201,8 @@ export function FittingRoom({ locale, initial, initialAlternate }: { locale: Loc
       <Step number="02" title={copy.resultStep}>
         {run.state !== "idle" ? <>
           <p ref={resultHeading} tabIndex={-1} className="fitting-note fitting-result-status">{copy.previewNote}</p>
-          <Comparison looks={comparisons} active={active} onActiveChange={setActive} failed={failed} copy={copy} locale={locale} />
+          <Comparison looks={comparisons} active={active} onActiveChange={setActive} onPlacementChange={setLookPlacements}
+            failed={failed} copy={copy} locale={locale} />
           {failed && <h3 className="fitting-fallback-title">{copy.fallback}</h3>}
         </> : <figure className="fitting-preview">
           <Image src={sampleModelPhoto} alt={copy.modelPhoto} width={720} height={1080}
@@ -205,7 +215,9 @@ export function FittingRoom({ locale, initial, initialAlternate }: { locale: Loc
           <div key={looks[slot].id} className="fitting-items" role="group" aria-label={copy.looks[slot]}>
             <h3 className="eyebrow">{copy.looks[slot]}</h3>
             <ul className="fitting-look-items">
-              {items[slot].map(({ product, alternate }) => <OutfitItem key={product.id} product={product} locale={locale} alternate={alternate} fallback={failed} />)}
+              {items[slot].map(({ product, alternate }) => <OutfitItem key={product.id} product={product} locale={locale}
+                alternate={alternate} fallback={failed} size={looks[slot].sizes[product.tryOnCategory] ?? ""}
+                setSize={(size) => setLookSize(slot, product.tryOnCategory, size)} />)}
             </ul>
           </div>)}
       </Step>
