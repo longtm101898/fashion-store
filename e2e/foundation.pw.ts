@@ -12,6 +12,23 @@ for (const [locale, copy] of [
     policy: "Delivery · Returns", policyBody: "Try the checkout", lookbook: "Shop tops from the collection",
   }],
 ] as const) {
+  test(`${locale}: header search submits to the filtered shop`, async ({ page }) => {
+    await page.goto(`/${locale}`);
+    await page.getByRole("button", { name: copy.search, exact: true }).click();
+    const drawer = page.getByRole("dialog", { name: copy.search });
+    const field = drawer.getByRole("searchbox");
+    const product = locale === "vi" ? "Blazer dáng suông" : "Relaxed blazer";
+    await field.fill(product);
+    if (locale === "vi") await field.press("Enter");
+    else await drawer.getByRole("button", { name: "View results in shop" }).click();
+    await expect(drawer).toBeHidden();
+    await expect(page).toHaveURL((url) => url.pathname === `/${locale}/shop` && url.searchParams.get("q") === product);
+    const main = page.getByRole("main");
+    await expect(main.getByRole("searchbox")).toHaveValue(product);
+    await expect(main.getByRole("article")).toHaveCount(1);
+    await expect(main.getByRole("heading", { name: product, exact: true })).toBeVisible();
+  });
+
   test(`${locale}: editorial 404 uses the current locale and returns HTTP 404`, async ({ page }) => {
     for (const path of ["about", "shop/nonexistent-product"]) {
       const response = await page.goto(`/${locale}/${path}`);

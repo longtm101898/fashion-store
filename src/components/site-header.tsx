@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { syncCartAcrossTabs, useCart, useCartDrawer } from "@/lib/cart";
 import { productAlt, productImage, searchCatalog } from "@/lib/catalog";
@@ -53,8 +53,10 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   const lines = useCart((state) => state.lines);
   const setDrawerOpen = useCartDrawer((state) => state.setOpen);
   const count = lines.reduce((sum, item) => sum + item.quantity, 0);
+  const router = useRouter();
   const pathname = usePathname();
   const path = pathname.slice(locale.length + 1);
+  const shopPath = `/${locale}/shop`;
   const [panel, setPanel] = useState<Panel | null>(null);
   const [query, setQuery] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
@@ -74,6 +76,12 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   function close() {
     flushSync(() => setPanel(null));
     dialog.current?.close();
+  }
+
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    router.push(`${shopPath}?${new URLSearchParams({ q: query })}`);
+    close();
   }
 
   return (
@@ -100,7 +108,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
           {panel === "menu" && <nav className="drawer-nav" aria-label={messages.menu}>{navigation.map(([name, href]) => <Link key={name} href={`/${locale}${href}`} onClick={close} aria-current={href === path ? "page" : undefined}>{messages[name]} <span aria-hidden="true">↗</span></Link>)}</nav>}
           {panel === "search" && (
             <div>
-              <form action={`/${locale}/shop`} onSubmit={close}>
+              <form action={shopPath} onSubmit={submitSearch}>
                 <label htmlFor="sample-search">{copy.searchShop}</label>
                 <input ref={search} id="sample-search" name="q" type="search" maxLength={120} placeholder={messages.searchPlaceholder} value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
                 <button className="button button-primary" type="submit">{copy.searchResults} <span aria-hidden="true">↗</span></button>
