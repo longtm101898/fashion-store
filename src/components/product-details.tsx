@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { startTransition, useEffect, useId, useOptimistic, useRef, useState, type FormEvent } from "react";
 import { useCart } from "@/lib/cart";
 import { productAlt, productColors, productImage, sizes, type Product, type Size } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
@@ -72,9 +73,10 @@ export function ProductDetails({ product, locale, initialColor }: { product: Pro
   const fitting = getFittingCopy(locale);
   const { currency } = useCurrency();
   const spec = getProductSpec(product.id);
+  const router = useRouter();
   const add = useCart((state) => state.add);
   const [view, setView] = useState<View>("front");
-  const [selectedColor, setSelectedColor] = useState(initialColor);
+  const [selectedColor, setSelectedColor] = useOptimistic(initialColor);
   const [selectedSize, setSelectedSize] = useState<Size | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [sticky, setSticky] = useState(false);
@@ -106,6 +108,16 @@ export function ProductDetails({ product, locale, initialColor }: { product: Pro
       window.removeEventListener("resize", sync);
     };
   }, []);
+
+  function pickColor(index: number) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("color", colors[index].id);
+    setFeedback(null);
+    startTransition(() => {
+      setSelectedColor(index);
+      router.replace(`${url.pathname}${url.search}${url.hash}`, { scroll: false });
+    });
+  }
 
   function pickSize(size: Size) {
     setSelectedSize(size);
@@ -159,7 +171,7 @@ export function ProductDetails({ product, locale, initialColor }: { product: Pro
             <legend>{copy.color}: <strong>{color.name[locale]}</strong></legend>
             <div className="option-list">
               {colors.map((choice, index) => <label className="variant-option" key={choice.id}>
-                <input type="radio" name="product-color" checked={selectedColor === index} onChange={() => { setSelectedColor(index); setFeedback(null); }} />
+                <input type="radio" name="product-color" checked={selectedColor === index} onChange={() => pickColor(index)} />
                 <span><i aria-hidden="true" style={{ backgroundColor: choice.tone }} />{choice.name[locale]}</span>
               </label>)}
             </div>

@@ -155,6 +155,23 @@ for (const entry of ["card", "quick view"] as const) {
   });
 }
 
+test("PDP swatch updates survive reloading and switching languages", async ({ page }) => {
+  await page.goto("/en/shop/brick-blazer?color=ink&ref=lookbook");
+  await expect(page.getByRole("radio", { name: "Ink", exact: true })).toBeChecked();
+  const size = page.getByRole("radio", { name: "M", exact: true });
+  await size.check();
+  await page.getByRole("radio", { name: "Brick red", exact: true }).check();
+  await expect(page).toHaveURL((url) => url.searchParams.get("color") === "brick-red" && url.searchParams.get("ref") === "lookbook");
+  await expect(size).toBeChecked();
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Brick red", exact: true })).toBeChecked();
+  await page.getByRole("radio", { name: "Ink", exact: true }).check();
+  const language = page.getByRole("link", { name: "Switch language to Vietnamese" });
+  await expect(language).toHaveAttribute("href", /\/vi\/shop\/brick-blazer\?color=ink&ref=lookbook$/);
+  await language.click();
+  await expect(page.getByRole("radio", { name: "Đen mực", exact: true })).toBeChecked();
+});
+
 test("English and USD preserve promo, delivery and totals", async ({ page }) => {
   await page.goto("/en/shop?q=zzzzzz");
   await page.locator(".empty-results").getByRole("button", { name: "Clear filters" }).click();

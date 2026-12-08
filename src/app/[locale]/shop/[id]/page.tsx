@@ -39,7 +39,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
         <Link href={`/${locale}/shop`}>{dictionary.shop}</Link><span aria-hidden="true">/</span>
         <span aria-current="page">{product.name[locale]}</span>
       </nav>
-      <ProductDetails key={`${id}:${initialColor}`} product={product} locale={locale} initialColor={initialColor} />
+      <ProductDetails key={id} product={product} locale={locale} initialColor={initialColor} />
       <section className="related-products" aria-labelledby="related-title">
         <div className="section-heading"><div><p className="accent eyebrow">{dictionary.shop}</p><h2 id="related-title">{copy.related}</h2></div><Link className="editorial-link" href={`/${locale}/shop`}>{dictionary.viewCatalog} <span aria-hidden="true">↗</span></Link></div>
         <div className="product-grid">{relatedProducts(product).map((related) => <ProductCard key={related.id} product={related} locale={locale} />)}</div>
