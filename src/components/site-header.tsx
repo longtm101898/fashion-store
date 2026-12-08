@@ -4,14 +4,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { syncCartAcrossTabs, useCart, useCartDrawer } from "@/lib/cart";
-import { productImage, searchCatalog } from "@/lib/catalog";
+import { productAlt, productImage, searchCatalog } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
 import { getDictionary } from "@/lib/dictionary";
 import { otherLocale, type Locale } from "@/lib/store";
 import { fittingPath } from "@/lib/try-on";
 import { CartDrawer } from "./cart-view";
 import { Price, useCurrency } from "./currency";
+import { wrapDialogFocus } from "./dialog-focus";
 
 const paths = {
   menu: "M4 6h16M4 12h16M4 18h16",
@@ -53,23 +55,13 @@ export function SiteHeader({ locale }: { locale: Locale }) {
   const count = lines.reduce((sum, item) => sum + item.quantity, 0);
   const pathname = usePathname();
   const path = pathname.slice(locale.length + 1);
-  const [scrolled, setScrolled] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [query, setQuery] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const items = panel === "search" ? searchCatalog(query, locale).slice(0, 5) : [];
 
-  useEffect(() => {
-    const stopCartSync = syncCartAcrossTabs();
-    const update = () => setScrolled(window.scrollY > 12);
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => {
-      stopCartSync();
-      window.removeEventListener("scroll", update);
-    };
-  }, []);
+  useEffect(() => syncCartAcrossTabs(), []);
 
   useEffect(() => {
     const element = dialog.current;
@@ -79,11 +71,14 @@ export function SiteHeader({ locale }: { locale: Locale }) {
     }
   }, [panel]);
 
-  const close = () => dialog.current?.close();
+  function close() {
+    flushSync(() => setPanel(null));
+    dialog.current?.close();
+  }
 
   return (
     <>
-      <header className="site-header" data-scrolled={scrolled} data-interior={!!path}>
+      <header className="site-header">
         <div className="header-inner">
           <button type="button" className="utility mobile-menu" aria-label={messages.menu} aria-haspopup="dialog" onClick={() => setPanel("menu")}><Icon name="menu" /></button>
           <Link className="wordmark" href={`/${locale}`} aria-label={`ltm · ${messages.home}`}>ltm</Link>
@@ -98,9 +93,10 @@ export function SiteHeader({ locale }: { locale: Locale }) {
           </div>
         </div>
       </header>
-      <dialog ref={dialog} className="site-dialog" data-panel={panel} aria-labelledby="site-dialog-title" onClose={() => setPanel(null)} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
-        <div className="dialog-content">
-          <div className="dialog-head"><h2 id="site-dialog-title">{panel && messages[panel]}</h2><button type="button" className="utility" aria-label={messages.close} onClick={close}><Icon name="close" /></button></div>
+      <dialog ref={dialog} className="site-dialog" data-panel={panel} aria-labelledby="site-dialog-title" onKeyDown={wrapDialogFocus}
+        onCancel={(event) => { event.preventDefault(); close(); }} onClick={(event) => { if (event.target === event.currentTarget) close(); }}>
+        {panel && <div className="dialog-content">
+          <div className="dialog-head"><p className="dialog-title" id="site-dialog-title">{messages[panel]}</p><button type="button" className="utility" aria-label={messages.close} onClick={close}><Icon name="close" /></button></div>
           {panel === "menu" && <nav className="drawer-nav" aria-label={messages.menu}>{navigation.map(([name, href]) => <Link key={name} href={`/${locale}${href}`} onClick={close} aria-current={href === path ? "page" : undefined}>{messages[name]} <span aria-hidden="true">↗</span></Link>)}</nav>}
           {panel === "search" && (
             <div>
@@ -111,11 +107,11 @@ export function SiteHeader({ locale }: { locale: Locale }) {
               </form>
               {query.trim() && <div className="header-search-results">
                 {!items.length && <p role="status" className="search-status">{messages.searchEmpty}</p>}
-                <ul className="search-results">{items.map((product) => <li key={product.id}><Link className="header-result" href={`/${locale}/shop/${product.id}`} onClick={close}><Image src={productImage(product.id)} alt="" width={36} height={48} /><span>{product.name[locale]}<small>{product.color[locale]}</small></span><Price amounts={product.price} /></Link></li>)}</ul>
+                <ul className="search-results">{items.map((product) => <li key={product.id}><Link className="header-result" href={`/${locale}/shop/${product.id}`} onClick={close}><Image src={productImage(product.id)} alt={productAlt(product, locale)} width={36} height={48} /><span>{product.name[locale]}<small>{product.color[locale]}</small></span><Price amounts={product.price} /></Link></li>)}</ul>
               </div>}
             </div>
           )}
-        </div>
+        </div>}
       </dialog>
       <CartDrawer locale={locale} />
     </>

@@ -42,23 +42,21 @@ function render({ shape, tone, background }, campaign = false) {
   const [outline, details] = shapes[shape];
   const light = blend(tone, 255, .28);
   const deep = blend(tone, 0, .35);
+  const fold = blend(tone, 255, .14);
   const size = campaign ? [720, 660] : [480, 640];
   const displacement = campaign ? "translate(70 30) scale(1.20)" : "translate(37 109) scale(.85)";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size.join(" ")}">
   <style>.stitch{fill:none;stroke:${light};stroke-width:2;stroke-opacity:.74}</style>
   <defs>
-    <radialGradient id="paper" cx=".45" cy=".35" r=".75"><stop stop-color="${blend(background, 255, .35)}"/><stop offset="1" stop-color="${background}"/></radialGradient>
-    <linearGradient id="fabric" x2="1" y2=".85"><stop stop-color="${light}"/><stop offset=".48" stop-color="${tone}"/><stop offset="1" stop-color="${deep}"/></linearGradient>
-    <linearGradient id="fold" x2="1" y2="1"><stop stop-color="${light}"/><stop offset="1" stop-color="${tone}"/></linearGradient>
     <filter id="shadow" x="-.25" y="-.25" width="1.5" height="1.55"><feDropShadow dx="10" dy="15" stdDeviation="13" flood-color="#211d19" flood-opacity=".22"/></filter>
     <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="3" seed="11" stitchTiles="stitch"/></filter>
   </defs>
-  <rect width="100%" height="100%" fill="url(#paper)"/>
+  <rect width="100%" height="100%" fill="${background}"/>
   <rect width="100%" height="100%" filter="url(#grain)" opacity=".055"/>
 ${campaign ? '  <path d="M107 561V317a253 253 0 1 1 506 0v244Z" fill="none" stroke="#776d63" stroke-opacity=".44"/><path d="M96 561h22m-11-11v22m495-11h22m-11-11v22" stroke="#776d63" stroke-opacity=".52"/>' : ""}
   <g transform="${displacement}" filter="url(#shadow)" style="--deep:${deep};--light:${light}">
-    <path d="${outline}" fill="url(#fabric)" stroke="${deep}" stroke-width="2.5"/>
-    ${details}
+    <path d="${outline}" fill="${tone}" stroke="${deep}" stroke-width="2.5"/>
+    ${details.replaceAll("url(#fold)", fold)}
   </g>
 </svg>
 `;

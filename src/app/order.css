@@ -1,4 +1,4 @@
-.order-page { min-height: 58vh; padding-block: calc(var(--header-height) + clamp(2rem, 6vw, 5rem)) clamp(3rem, 8vw, 7rem); }
+.order-page { min-height: 58vh; padding-block: clamp(2rem, 6vw, 5rem) clamp(3rem, 8vw, 7rem); }
 .order-heading { margin-bottom: 1.75rem; }
 .order-heading h1 { font-size: clamp(2.8rem, 7vw, 5.75rem); letter-spacing: -.045em; line-height: .97; margin-top: .35rem; }
 .order-layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(17rem, 1fr); align-items: start; gap: clamp(1.5rem, 5vw, 5rem); }
@@ -25,11 +25,10 @@
 .order-qty output { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
 .order-remove { min-height: 44px; padding: 0 .15rem; color: var(--color-brick); font-size: .8rem; text-decoration: underline; text-underline-offset: .2em; }
 
-.cart-drawer { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(27rem, 100%); max-width: none; height: 100dvh; max-height: none; color: var(--color-ink); background: var(--color-chalk); border-left: 1px solid var(--color-seam); }
-.cart-drawer::backdrop { background: rgb(33 29 25 / 49%); }
+.cart-drawer { position: fixed; inset: 0 0 0 auto; margin: 0; width: min(27rem, calc(100% - var(--drawer-scrim-gutter))); max-width: none; height: 100dvh; max-height: none; border-left: 1px solid var(--color-seam); }
 .cart-drawer-body { min-height: 100%; display: flex; flex-direction: column; gap: 1.25rem; padding: clamp(1rem, 4vw, 2rem); }
 .cart-drawer-head { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
-.cart-drawer-head h2 { font-size: 3rem; line-height: 1; margin-top: .3rem; }
+.cart-drawer-head .dialog-title { font-size: 3rem; line-height: 1; margin-top: .3rem; }
 .cart-drawer-head .utility { font-size: 1.5rem; }
 .cart-drawer-actions { display: grid; gap: .75rem; margin-top: auto; }
 .cart-drawer-actions .order-totals { margin-bottom: .4rem; }
@@ -47,6 +46,7 @@
 .checkout-choice { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .65rem; min-height: 44px; padding: .6rem .75rem; background: var(--color-chalk); border: 1px solid var(--color-stone); border-radius: var(--radius-control); cursor: pointer; }
 .checkout-choice:has(:checked) { border-color: var(--color-brick); background: var(--color-sand); }
 .checkout-choice input { accent-color: var(--color-brick); width: 1rem; height: 1rem; }
+.checkout-choice strong { font-variant-numeric: tabular-nums; }
 .checkout-errors { color: var(--color-brick); border: 1px solid currentColor; background: var(--color-chalk); padding: .8rem 1rem; margin-bottom: 1.2rem; }
 .checkout-errors p { font-weight: 600; }
 .checkout-errors ul { list-style: disc; padding-inline-start: 1.3rem; }

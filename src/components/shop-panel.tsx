@@ -3,12 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { catalog, productImage, sizes, tryOnCategories, type Product } from "@/lib/catalog";
+import { catalog, productAlt, productImage, sizes, tryOnCategories, type Product } from "@/lib/catalog";
 import { getCommerceCopy } from "@/lib/commerce-copy";
 import { getDictionary } from "@/lib/dictionary";
 import { catalogColors, filterAndSort, readCategory, sortOptions, type ShopFilters, type Sort } from "@/lib/shop";
 import type { Currency, Locale } from "@/lib/store";
 import { Price, useCurrency } from "./currency";
+import { wrapDialogFocus } from "./dialog-focus";
 import { ProductCard } from "./product-card";
 
 const emptyRange = { minimum: "", maximum: "" };
@@ -22,13 +23,13 @@ function QuickView({ product, locale, onClose }: { product: Product | null; loca
   }, [product]);
 
   return (
-    <dialog ref={dialog} className="quick-view" aria-labelledby="quick-title" onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
+    <dialog ref={dialog} className="quick-view" aria-labelledby="quick-title" onKeyDown={wrapDialogFocus} onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       {product && <div className="quick-view-inner">
         <button type="button" className="utility quick-close" aria-label={dictionary.close} onClick={() => dialog.current?.close()}><span aria-hidden="true">×</span></button>
-        <Image src={productImage(product.id)} alt="" width={480} height={640} />
+        <Image src={productImage(product.id)} alt={productAlt(product, locale)} width={480} height={640} />
         <div className="quick-copy">
           <p className="accent eyebrow">{copy.quickView}</p>
-          <h2 id="quick-title">{product.name[locale]}</h2>
+          <p className="dialog-title" id="quick-title">{product.name[locale]}</p>
           <Price amounts={product.price} />
           <dl><div><dt>{copy.color}</dt><dd>{product.color[locale]}</dd></div><div><dt>{copy.size}</dt><dd>{product.sizes.join(" / ")}</dd></div></dl>
           <Link className="button button-primary" href={`/${locale}/shop/${product.id}`} onClick={() => dialog.current?.close()}>{copy.detail} <span aria-hidden="true">↗</span></Link>

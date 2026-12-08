@@ -65,7 +65,7 @@ export default async function Home({ params }: Props) {
       <section className="section-shell feature-grid" aria-label={m.edition}>
         <article className="feature lookbook" id="lookbook">
           <p className="eyebrow">{m.lookbookLabel}</p><h2>{m.lookbookTitle}</h2><p>{m.lookbookText}</p>
-          <a className="editorial-link" href="#new">{m.backToCollection} <span aria-hidden="true">↗</span></a>
+          <Link className="editorial-link" href={`/${locale}/shop?category=tops`}>{m.lookbookShop} <span aria-hidden="true">↗</span></Link>
         </article>
         <article className="feature fitting" id="fitting">
           <p className="eyebrow accent">{m.fittingLabel}</p><h2>{m.fittingTitle}</h2><p>{m.fittingText}</p>

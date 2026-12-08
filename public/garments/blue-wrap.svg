@@ -1,17 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 640">
   <style>.stitch{fill:none;stroke:#9ba6ad;stroke-width:2;stroke-opacity:.74}</style>
   <defs>
-    <radialGradient id="paper" cx=".45" cy=".35" r=".75"><stop stop-color="#ecece6"/><stop offset="1" stop-color="#E2E1D9"/></radialGradient>
-    <linearGradient id="fabric" x2="1" y2=".85"><stop stop-color="#9ba6ad"/><stop offset=".48" stop-color="#74838D"/><stop offset="1" stop-color="#4b555c"/></linearGradient>
-    <linearGradient id="fold" x2="1" y2="1"><stop stop-color="#9ba6ad"/><stop offset="1" stop-color="#74838D"/></linearGradient>
     <filter id="shadow" x="-.25" y="-.25" width="1.5" height="1.55"><feDropShadow dx="10" dy="15" stdDeviation="13" flood-color="#211d19" flood-opacity=".22"/></filter>
     <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="3" seed="11" stitchTiles="stitch"/></filter>
   </defs>
-  <rect width="100%" height="100%" fill="url(#paper)"/>
+  <rect width="100%" height="100%" fill="#E2E1D9"/>
   <rect width="100%" height="100%" filter="url(#grain)" opacity=".055"/>
 
   <g transform="translate(37 109) scale(.85)" filter="url(#shadow)" style="--deep:#4b555c;--light:#9ba6ad">
-    <path d="M188 57q47 16 104 0l63 29 59 173-50 15-44-122-12 71 64 209q-132 42-264 0l64-209-12-71-44 122-50-15 59-173Z" fill="url(#fabric)" stroke="#4b555c" stroke-width="2.5"/>
-    <path d="m187 58 53 100 53-100m25 31-110 127m-35 5q61 13 135 0l5 22q-71 14-145 0Z" fill="url(#fold)" stroke="var(--deep)" stroke-width="2"/><path d="M253 231l-9 102 26-18-10-84 49 71 10-23-55-48Z" fill="url(#fold)" stroke="var(--deep)" stroke-width="2"/><path d="m210 246-65 189m171-14q24-4 44-12M76 243l47 15m281-15-47 15" class="stitch"/>
+    <path d="M188 57q47 16 104 0l63 29 59 173-50 15-44-122-12 71 64 209q-132 42-264 0l64-209-12-71-44 122-50-15 59-173Z" fill="#74838D" stroke="#4b555c" stroke-width="2.5"/>
+    <path d="m187 58 53 100 53-100m25 31-110 127m-35 5q61 13 135 0l5 22q-71 14-145 0Z" fill="#87949d" stroke="var(--deep)" stroke-width="2"/><path d="M253 231l-9 102 26-18-10-84 49 71 10-23-55-48Z" fill="#87949d" stroke="var(--deep)" stroke-width="2"/><path d="m210 246-65 189m171-14q24-4 44-12M76 243l47 15m281-15-47 15" class="stitch"/>
   </g>
 </svg>

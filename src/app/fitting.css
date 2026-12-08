@@ -1,4 +1,4 @@
-.fitting-room { padding-block: calc(var(--header-height) + clamp(1.25rem, 3vw, 2.75rem)) clamp(3rem, 8vw, 7rem); }
+.fitting-room { padding-block: clamp(1.25rem, 3vw, 2.75rem) clamp(3rem, 8vw, 7rem); }
 .fitting-heading { max-width: 46rem; margin-bottom: clamp(1.15rem, 3vw, 2rem); }
 .fitting-heading .eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; }
 .fitting-heading h1 { font-size: clamp(2.65rem, 6vw, 5.25rem); letter-spacing: -.05em; line-height: .95; margin-block: .6rem .45rem; }
