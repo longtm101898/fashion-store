@@ -23,6 +23,8 @@ export function Comparison({ preview, failed, copy, locale, originalAlt }: {
   const category = active ?? preview?.layers.at(-1)?.category;
   const placement = category ? placements[category] : undefined;
   const ready = !!preview && !failed;
+  const ai = !!preview?.aiSample;
+  const afterLabel = ai ? copy.aiAfterLabel : copy.afterLabel;
   const fitted = preview?.fitted?.poses;
   const poseNote = !fitted ? copy.poseFallback
     : preview.layers.every(({ category }) => fitted[category]) ? copy.poseFitted : copy.posePartial;
@@ -48,15 +50,15 @@ export function Comparison({ preview, failed, copy, locale, originalAlt }: {
 
   return <div className="fitting-comparison">
     <p className="fitting-note fitting-frame-status" role="status" aria-live="polite" tabIndex={ready ? -1 : 0}>
-      {failed ? copy.frameError : ready ? `${copy.frameReady} ${poseNote}` : copy.frameLoading}
+      {failed ? copy.frameError : ready ? `${copy.frameReady} ${ai ? copy.aiNote : poseNote}` : copy.frameLoading}
     </p>
     <div className="fitting-comparison-labels" aria-hidden="true">
-      <span>{editing ? "" : copy.before}</span><span>{copy.afterLabel}</span>
+      <span>{editing ? "" : copy.before}</span><span>{afterLabel}</span>
     </div>
     <div className="fitting-split" style={{ "--split": `${editing ? 0 : position}%` } as CSSProperties}>
       {ready && <div className="fitting-frames">
         <canvas className="fitting-before" ref={before} {...frame} role="img" aria-label={`${copy.before} · ${originalAlt}`} hidden={editing} />
-        <canvas className="fitting-after" ref={after} {...frame} role="img" aria-label={copy.afterLabel} />
+        <canvas className="fitting-after" ref={after} {...frame} role="img" aria-label={afterLabel} />
       </div>}
       {ready && (editing ? <div className="fitting-placement-drag" aria-hidden="true"
         onPointerDown={(event) => {
@@ -67,7 +69,7 @@ export function Comparison({ preview, failed, copy, locale, originalAlt }: {
         onPointerMove={move}
         onLostPointerCapture={() => { drag.current = null; }} /> : <>
         <input className="fitting-range" type="range" min={0} max={100} value={position}
-          aria-label={copy.slider} aria-valuetext={`${copy.afterLabel}: ${100 - position}%`} aria-describedby="fitting-range-hint"
+          aria-label={copy.slider} aria-valuetext={`${afterLabel}: ${100 - position}%`} aria-describedby="fitting-range-hint"
           onChange={(event) => setPosition(Number(event.currentTarget.value))} />
         <span className="fitting-divider" aria-hidden="true">
           <span className="fitting-handle"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m9 8-4 4 4 4m6-8 4 4-4 4" /></svg></span>
@@ -84,10 +86,10 @@ export function Comparison({ preview, failed, copy, locale, originalAlt }: {
           link.href = after.current.toDataURL("image/png");
           link.click();
         }}>{copy.download}</button>
-        <button type="button" className="button button-outline" aria-expanded={editing}
-          aria-controls="fitting-placement" onClick={() => setEditing(!editing)}>{copy.adjust}</button>
+        {!ai && <button type="button" className="button button-outline" aria-expanded={editing}
+          aria-controls="fitting-placement" onClick={() => setEditing(!editing)}>{copy.adjust}</button>}
       </div>
-      <fieldset id="fitting-placement" className="fitting-placement" hidden={!editing}>
+      {!ai && <fieldset id="fitting-placement" className="fitting-placement" hidden={!editing}>
         <legend className="sr-only">{copy.adjust}</legend>
         {preview.layers.length > 1 && <label className="fitting-field">{copy.editPiece}
           <select value={category} onChange={(event) => setActive(event.currentTarget.value as TryOnCategory)}>
@@ -104,7 +106,7 @@ export function Comparison({ preview, failed, copy, locale, originalAlt }: {
             </label>)}
         </div>}
         <button type="button" className="button button-outline" onClick={() => setPlacements(defaults())}>{copy.reset}</button>
-      </fieldset>
+      </fieldset>}
     </>}
   </div>;
 }

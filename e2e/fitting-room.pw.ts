@@ -32,7 +32,7 @@ test("PDP deep-links to fitting room; a consented sample can be compared and add
   });
   await page.goto("/en/shop/brick-blazer");
   const tryOn = page.getByRole("link", { name: "Try on online" });
-  await expect(tryOn).toHaveAccessibleDescription(/renders garment illustrations on your device/);
+  await expect(tryOn).toHaveAccessibleDescription(/pre-generated AI image.*on-device illustrations/);
   await page.getByRole("radio", { name: "Ink" }).check();
   await tryOn.click();
   await expect(page).toHaveURL(/\/en\/fitting-room\?product=brick-blazer&color=ink$/);
@@ -51,7 +51,7 @@ test("PDP deep-links to fitting room; a consented sample can be compared and add
   const slider = page.getByRole("slider", { name: "Reveal outfit preview" });
   await expect(slider).toBeVisible({ timeout: 10000 });
   await expect(page.locator(".fitting-result-status")).toBeFocused();
-  await expect(page.getByText(/The preview renders garment illustrations on your device/)).toBeVisible();
+  await expect(page.getByText(/Other previews use on-device illustrations/)).toBeVisible();
   await expect(page.locator(".fitting-frame-status")).toContainText("Pose fitted.");
   expect(poseRequests).toContain("/fitting-room/pose/runtime/vision_wasm_internal.wasm");
   expect(poseRequests).toContain("/fitting-room/pose/pose_landmarker_lite.task");
@@ -74,12 +74,17 @@ test("PDP deep-links to fitting room; a consented sample can be compared and add
   await expect(page.getByRole("button", { name: "Preview outfit" })).toBeDisabled();
 });
 
-test("the comparison waits for the photo and artwork and can be dragged or adjusted with the keyboard", async ({ page }) => {
+test("the comparison waits for the AI sample, supports drag and keyboard, and downloads the displayed image", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   let release: () => void = () => {};
   const hold = new Promise<void>((resolve) => { release = resolve; });
-  await page.route("**/garments/brick-blazer.svg", async (route) => {
-    if (route.request().resourceType() !== "fetch") return route.continue();
+  const localRenderRequests: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/fitting-room/pose/") ||
+      (pathname.startsWith("/garments/") && request.resourceType() === "fetch")) localRenderRequests.push(pathname);
+  });
+  await page.route("**/fitting-room/ai/brick-blazer.webp", async (route) => {
     await hold;
     await route.continue();
   });
@@ -92,7 +97,7 @@ test("the comparison waits for the photo and artwork and can be dragged or adjus
   const after = page.locator(".fitting-after");
   const status = page.locator(".fitting-comparison").getByRole("status");
   try {
-    await expect(page.getByText("Loading the photo and garment illustrations…")).toBeVisible();
+    await expect(page.getByText("Loading the comparison images…")).toBeVisible();
     await expect(status).toHaveAttribute("aria-live", "polite");
     await expect(after).toBeHidden();
     await expect(slider).toHaveCount(0);
@@ -105,11 +110,20 @@ test("the comparison waits for the photo and artwork and can be dragged or adjus
 
   await expect(slider).toBeVisible();
   await expect(status).toContainText("Comparison ready.");
+  await expect(status).toContainText("AI-generated sample image of the model");
+  await expect(after).toHaveAccessibleName("After · AI sample");
+  await expect(page.getByRole("button", { name: "Adjust placement" })).toHaveCount(0);
+  expect(localRenderRequests).toEqual([]);
   await expect(status).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(slider).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Download preview" })).toBeFocused();
+  const png = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download preview" }).click();
+  const downloaded = await readFile(await (await png).path());
+  const frameData = await after.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL().split(",")[1]);
+  expect(downloaded).toEqual(Buffer.from(frameData, "base64"));
   await expect(after).toHaveCSS("clip-path", "inset(0px 0px 0px 50%)");
   await slider.focus();
   await page.keyboard.press("Home");
@@ -130,6 +144,7 @@ test("the comparison waits for the photo and artwork and can be dragged or adjus
 });
 
 test("the comparison explains when artwork fails to load and allows a retry", async ({ page }) => {
+  await page.route("**/fitting-room/ai/brick-blazer.webp", (route) => route.abort());
   await page.route("**/garments/brick-blazer.svg", (route) => route.request().resourceType() === "fetch" ? route.abort() : route.continue());
   await page.goto("/en/fitting-room?product=brick-blazer");
   await page.getByRole("checkbox", { name: /I agree/ }).check();
@@ -147,7 +162,8 @@ test("the comparison explains when artwork fails to load and allows a retry", as
   await expect(page.getByRole("slider", { name: "Reveal outfit preview" })).toBeVisible();
 });
 
-test("a blocked pose model still produces a downloadable and adjustable preview", async ({ page }) => {
+test("blocked AI and pose assets still produce a downloadable and adjustable preview", async ({ page }) => {
+  await page.route("**/fitting-room/ai/brick-blazer.webp", (route) => route.abort());
   await page.route("**/pose_landmarker_lite.task", (route) => route.abort());
   await page.goto("/en/fitting-room?product=brick-blazer");
   await page.getByRole("checkbox", { name: /I agree/ }).check();
@@ -155,6 +171,7 @@ test("a blocked pose model still produces a downloadable and adjustable preview"
   await page.getByRole("button", { name: "Preview outfit" }).click();
   await expect(page.getByRole("slider", { name: "Reveal outfit preview" })).toBeVisible();
   await expect(page.locator(".fitting-frame-status")).toContainText("No reliable pose was available.");
+  await expect(page.locator(".fitting-after")).toHaveAccessibleName("After · Overlay");
   await page.getByRole("button", { name: "Adjust placement" }).click();
   const scale = page.getByRole("slider", { name: "Scale" });
   await scale.press("ArrowRight");

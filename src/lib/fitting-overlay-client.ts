@@ -1,4 +1,5 @@
 import { getProduct, productImage, type TryOnCategory } from "./catalog";
+import { aiSampleFor } from "./fitting-ai";
 import { frame, layerOrder, layerRect, photoFrame, type GarmentChoice, type Outfit, type Placement } from "./fitting-overlay";
 import type { Pose } from "./fitting-pose";
 import type { PoseLayer } from "./fitting-pose-painter";
@@ -6,6 +7,7 @@ import type { PoseLayer } from "./fitting-pose-painter";
 export type Preview = {
   original: HTMLCanvasElement;
   layers: (PoseLayer & { choice: GarmentChoice })[];
+  aiSample?: HTMLCanvasElement;
   fitted?: { poses: Partial<Record<TryOnCategory, Pose>>; light: Uint8Array; paint: typeof import("./fitting-pose-painter").paintFitted };
 };
 
@@ -60,17 +62,32 @@ async function loadArtwork(choice: GarmentChoice, signal: AbortSignal) {
   }
 }
 
-export async function preparePreview(selected: { src: string }, outfit: Outfit, signal: AbortSignal): Promise<Preview> {
-  const [photo, layers] = await Promise.all([
+export async function preparePreview(selected: { personal: boolean; src: string }, outfit: Outfit, signal: AbortSignal): Promise<Preview> {
+  const sampleSrc = aiSampleFor(selected, outfit);
+  const [photo, result] = await Promise.all([
     loadImage(selected.src, signal),
-    Promise.all(layerOrder(outfit).map(async (category) => {
-      const choice = outfit[category]!;
-      return { category, choice, shape: getProduct(choice.id)!.shape, art: await loadArtwork(choice, signal) };
-    })),
+    (async () => {
+      if (sampleSrc) {
+        const sample = await loadImage(sampleSrc, signal).catch(() => undefined);
+        signal.throwIfAborted();
+        if (sample) return { sample };
+      }
+      const layers = await Promise.all(layerOrder(outfit).map(async (category) => {
+        const choice = outfit[category]!;
+        return { category, choice, shape: getProduct(choice.id)!.shape, art: await loadArtwork(choice, signal) };
+      }));
+      return { layers };
+    })(),
   ]);
   const original = canvas(frame.width, frame.height);
   const bounds = photoFrame({ width: photo.naturalWidth, height: photo.naturalHeight });
   original.getContext("2d")!.drawImage(photo, bounds.x, bounds.y, bounds.width, bounds.height);
+  if (result.sample) {
+    const aiSample = canvas(frame.width, frame.height);
+    aiSample.getContext("2d")!.drawImage(result.sample, bounds.x, bounds.y, bounds.width, bounds.height);
+    return { original, layers: [], aiSample };
+  }
+  const { layers } = result;
   const preview: Preview = { original, layers };
   try {
     const [{ detectLandmarks }, { poseForGarment, poseFromLandmarks }, { shadeMap, paintFitted }] = await Promise.all([
@@ -102,6 +119,10 @@ export async function preparePreview(selected: { src: string }, outfit: Outfit, 
 export function paintPreview(target: HTMLCanvasElement, preview: Preview, placements: Record<TryOnCategory, Placement>) {
   const context = target.getContext("2d")!;
   context.clearRect(0, 0, frame.width, frame.height);
+  if (preview.aiSample) {
+    context.drawImage(preview.aiSample, 0, 0);
+    return;
+  }
   context.drawImage(preview.original, 0, 0);
   if (preview.fitted) {
     const { paint, poses, light } = preview.fitted;
