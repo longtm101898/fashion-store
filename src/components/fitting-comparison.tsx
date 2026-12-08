@@ -10,8 +10,8 @@ import type { Locale } from "@/lib/store";
 type Copy = ReturnType<typeof getFittingCopy>;
 const defaults = () => ({ tops: defaultPlacement("tops"), bottoms: defaultPlacement("bottoms"), "one-pieces": defaultPlacement("one-pieces") });
 
-export function Comparison({ preview, failed, copy, locale, originalAlt }: {
-  preview?: Preview; failed: boolean; copy: Copy; locale: Locale; originalAlt: string;
+export function Comparison({ preview, failed, copy, locale }: {
+  preview?: Preview; failed: boolean; copy: Copy; locale: Locale;
 }) {
   const before = useRef<HTMLCanvasElement>(null);
   const after = useRef<HTMLCanvasElement>(null);
@@ -57,7 +57,7 @@ export function Comparison({ preview, failed, copy, locale, originalAlt }: {
     </div>
     <div className="fitting-split" style={{ "--split": `${editing ? 0 : position}%` } as CSSProperties}>
       {ready && <div className="fitting-frames">
-        <canvas className="fitting-before" ref={before} {...frame} role="img" aria-label={`${copy.before} · ${originalAlt}`} hidden={editing} />
+        <canvas className="fitting-before" ref={before} {...frame} role="img" aria-label={`${copy.before} · ${copy.modelPhoto}`} hidden={editing} />
         <canvas className="fitting-after" ref={after} {...frame} role="img" aria-label={afterLabel} />
       </div>}
       {ready && (editing ? <div className="fitting-placement-drag" aria-hidden="true"

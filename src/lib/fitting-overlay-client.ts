@@ -3,6 +3,7 @@ import { aiSampleFor } from "./fitting-ai";
 import { frame, layerOrder, layerRect, photoFrame, type GarmentChoice, type Outfit, type Placement } from "./fitting-overlay";
 import type { Pose } from "./fitting-pose";
 import type { PoseLayer } from "./fitting-pose-painter";
+import { sampleModelPhoto } from "./try-on";
 
 export type Preview = {
   original: HTMLCanvasElement;
@@ -11,7 +12,7 @@ export type Preview = {
   fitted?: { poses: Partial<Record<TryOnCategory, Pose>>; light: Uint8Array; paint: typeof import("./fitting-pose-painter").paintFitted };
 };
 
-const posesByPhoto = new WeakMap<{ src: string }, Pose>();
+let samplePose: Pose | undefined;
 
 function canvas(width: number, height: number) {
   const element = document.createElement("canvas");
@@ -62,10 +63,10 @@ async function loadArtwork(choice: GarmentChoice, signal: AbortSignal) {
   }
 }
 
-export async function preparePreview(selected: { personal: boolean; src: string }, outfit: Outfit, signal: AbortSignal): Promise<Preview> {
-  const sampleSrc = aiSampleFor(selected, outfit);
+export async function preparePreview(outfit: Outfit, signal: AbortSignal): Promise<Preview> {
+  const sampleSrc = aiSampleFor(outfit);
   const [photo, result] = await Promise.all([
-    loadImage(selected.src, signal),
+    loadImage(sampleModelPhoto, signal),
     (async () => {
       if (sampleSrc) {
         const sample = await loadImage(sampleSrc, signal).catch(() => undefined);
@@ -94,14 +95,14 @@ export async function preparePreview(selected: { personal: boolean; src: string 
       import("./fitting-pose-detector"), import("./fitting-pose"), import("./fitting-pose-painter"),
     ]);
     signal.throwIfAborted();
-    let pose = posesByPhoto.get(selected);
+    let pose = samplePose;
     if (!pose) {
       const points = await detectLandmarks(photo, signal);
       signal.throwIfAborted();
       pose = (points && poseFromLandmarks(points, bounds)) ?? undefined;
     }
     if (pose) {
-      posesByPhoto.set(selected, pose);
+      samplePose = pose;
       const poses: Partial<Record<TryOnCategory, Pose>> = {};
       for (const { category } of layers) {
         const fit = poseForGarment(pose, category);

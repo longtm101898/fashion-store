@@ -1,28 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { request as httpRequest } from "node:http";
 import { scrollAtHeadingMount } from "./scroll-landing";
 
-test("the try-on API rejects oversized JSON with or without a declared length", async ({ request, baseURL }) => {
-  const response = await request.post("/api/try-on", { data: { extra: "x".repeat(512) } });
-  expect(response.status()).toBe(413);
-
-  const status = await new Promise<number | undefined>((resolve, reject) => {
-    const upload = httpRequest(new URL("/api/try-on", baseURL), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Transfer-Encoding": "chunked" },
-    }, (incoming) => {
-      incoming.resume();
-      resolve(incoming.statusCode);
-    });
-    upload.on("error", reject);
-    upload.write(" ".repeat(400));
-    upload.end(" ".repeat(200));
-  });
-  expect(status).toBe(413);
-});
-
-test("PDP deep-links to fitting room; a consented sample can be compared and added to the bag", async ({ page, baseURL }) => {
+test("PDP deep-links to fitting room; the preselected sample can be compared and added to the bag", async ({ page, baseURL }) => {
   const poseRequests: string[] = [];
   const offsite: string[] = [];
   page.on("request", (request) => {
@@ -38,11 +18,6 @@ test("PDP deep-links to fitting room; a consented sample can be compared and add
   await expect(page).toHaveURL(/\/en\/fitting-room\?product=brick-blazer&color=ink$/);
   await expect(page.getByRole("button", { name: "Relaxed blazer", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("combobox", { name: "Color" })).toHaveValue("1");
-  const chooseSample = page.getByRole("button", { name: "Use sample model" });
-  await expect(chooseSample).toBeDisabled();
-  await expect(page.getByLabel("Upload photo", { exact: true })).toBeDisabled();
-  await page.getByRole("checkbox", { name: /I agree/ }).check();
-  await chooseSample.click();
   expect(poseRequests).toEqual([]);
 
   const artwork = page.waitForRequest((request) => request.url().endsWith("/garments/brick-blazer-alt.svg") && request.resourceType() === "fetch");
@@ -69,7 +44,7 @@ test("PDP deep-links to fitting room; a consented sample can be compared and add
   await expect(bag.getByText("Relaxed blazer")).toBeVisible();
   await expect(bag.getByText(/Ink/)).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Remove sample" }).click();
+  await page.getByRole("button", { name: "Relaxed blazer", exact: true }).click();
   await expect(slider).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Preview outfit" })).toBeDisabled();
 });
@@ -90,8 +65,6 @@ test("the comparison waits for the AI sample, supports drag and keyboard, and do
   });
 
   await page.goto("/en/fitting-room?product=brick-blazer");
-  await page.getByRole("checkbox", { name: /I agree/ }).check();
-  await page.getByRole("button", { name: "Use sample model" }).click();
   await page.getByRole("button", { name: "Preview outfit" }).click();
   const slider = page.getByRole("slider", { name: "Reveal outfit preview" });
   const after = page.locator(".fitting-after");
@@ -147,8 +120,6 @@ test("the comparison explains when artwork fails to load and allows a retry", as
   await page.route("**/fitting-room/ai/brick-blazer.webp", (route) => route.abort());
   await page.route("**/garments/brick-blazer.svg", (route) => route.request().resourceType() === "fetch" ? route.abort() : route.continue());
   await page.goto("/en/fitting-room?product=brick-blazer");
-  await page.getByRole("checkbox", { name: /I agree/ }).check();
-  await page.getByRole("button", { name: "Use sample model" }).click();
   await page.getByRole("button", { name: "Preview outfit" }).click();
   const status = page.locator(".fitting-comparison").getByRole("status");
   await expect(status).toHaveText(/Couldn’t prepare the preview/);
@@ -166,8 +137,6 @@ test("blocked AI and pose assets still produce a downloadable and adjustable pre
   await page.route("**/fitting-room/ai/brick-blazer.webp", (route) => route.abort());
   await page.route("**/pose_landmarker_lite.task", (route) => route.abort());
   await page.goto("/en/fitting-room?product=brick-blazer");
-  await page.getByRole("checkbox", { name: /I agree/ }).check();
-  await page.getByRole("button", { name: "Use sample model" }).click();
   await page.getByRole("button", { name: "Preview outfit" }).click();
   await expect(page.getByRole("slider", { name: "Reveal outfit preview" })).toBeVisible();
   await expect(page.locator(".fitting-frame-status")).toContainText("No reliable pose was available.");
@@ -186,8 +155,6 @@ test.describe("mobile comparison gestures", () => {
 
   test("allows pinch zoom without breaking horizontal touch drag", async ({ page }) => {
     await page.goto("/en/fitting-room?product=brick-blazer");
-    await page.getByRole("checkbox", { name: /I agree/ }).check();
-    await page.getByRole("button", { name: "Use sample model" }).click();
     await page.getByRole("button", { name: "Preview outfit" }).click();
 
     const slider = page.getByRole("slider", { name: "Reveal outfit preview" });
@@ -208,65 +175,9 @@ test.describe("mobile comparison gestures", () => {
   });
 });
 
-test("a personal upload is composited locally and is cleared when consent is withdrawn", async ({ page }) => {
-  const requests: string[] = [];
-  page.on("request", (request) => {
-    if (["POST", "PUT", "PATCH"].includes(request.method()) || request.url().includes("/api/try-on")) requests.push(request.url());
-  });
+test("a translucent sample photo matches the downloaded preview on both sides of the comparison", async ({ page }) => {
+  await page.route("**/fitting-room/ai/brick-blazer.webp", (route) => route.abort());
   await page.goto("/en/fitting-room?product=brick-blazer");
-  const consent = page.getByRole("checkbox", { name: /I agree/ });
-  await consent.check();
-  const upload = page.getByLabel("Upload photo", { exact: true });
-  await upload.setInputFiles({ name: "oversized.png", mimeType: "image/png", buffer: Buffer.alloc(8 * 1024 * 1024 + 1) });
-  const alert = page.getByRole("main").getByRole("alert");
-  await expect(alert).toHaveText("Choose an image no larger than 8 MB.");
-  await upload.setInputFiles({ name: "fake.jpg", mimeType: "image/jpeg", buffer: Buffer.from("not a photo") });
-  await expect(alert).toHaveText("Choose a valid JPG, PNG or WebP image.");
-  const image = await page.evaluate(() => {
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#00ff00";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL().split(",")[1];
-  });
-  await upload.setInputFiles({ name: "green.png", mimeType: "image/png", buffer: Buffer.from(image, "base64") });
-  const photo = page.locator(".fitting-photo-token img");
-  await expect(photo).toHaveAttribute("src", /^blob:/);
-  const original = (await photo.getAttribute("src"))!;
-  await upload.setInputFiles({ name: "invalid.png", mimeType: "image/png", buffer: Buffer.from("not a photo") });
-  await expect(alert).toHaveText("Choose a valid JPG, PNG or WebP image.");
-  await expect(photo).toHaveAttribute("src", original);
-  await page.evaluate(() => {
-    navigator.mediaDevices.getUserMedia = () => Promise.resolve(new MediaStream());
-  });
-  const camera = page.getByRole("button", { name: "Open camera" });
-  await camera.click();
-  await expect(camera).toHaveAttribute("aria-expanded", "true");
-  await camera.click();
-  await expect(camera).toHaveAttribute("aria-expanded", "false");
-  await expect(photo).toHaveAttribute("src", original);
-
-  await page.getByRole("button", { name: "Preview outfit" }).click();
-  const slider = page.getByRole("slider", { name: "Reveal outfit preview" });
-  await expect(slider).toBeVisible();
-  await expect(page.locator(".fitting-frame-status")).toContainText("No reliable pose was available.");
-  const pixels = await page.locator(".fitting-frames canvas").evaluateAll((layers) => layers.map((node) => {
-    const ctx = (node as HTMLCanvasElement).getContext("2d")!;
-    return [[10, 10], [375, 510]].map(([x, y]) => [...ctx.getImageData(x, y, 1, 1).data]);
-  }));
-  expect(pixels[0]).toEqual([[0, 255, 0, 255], [0, 255, 0, 255]]);
-  expect(pixels[1][0]).toEqual(pixels[0][0]);
-  expect(pixels[1][1][0]).toBeGreaterThan(pixels[1][1][1]);
-  expect(requests).toEqual([]);
-  await consent.uncheck();
-  await expect(slider).toHaveCount(0);
-  await expect(page.locator(".fitting-photo-token")).toHaveCount(0);
-  await expect(upload).toBeDisabled();
-});
-
-test("translucent photos match the downloaded preview on both sides of the comparison", async ({ page }) => {
-  await page.goto("/en/fitting-room?product=brick-blazer");
-  await page.getByRole("checkbox", { name: /I agree/ }).check();
   const image = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d")!;
@@ -274,9 +185,8 @@ test("translucent photos match the downloaded preview on both sides of the compa
     context.fillRect(0, 0, canvas.width, canvas.height);
     return canvas.toDataURL().split(",")[1];
   });
-  await page.getByLabel("Upload photo", { exact: true }).setInputFiles({
-    name: "translucent.png", mimeType: "image/png", buffer: Buffer.from(image, "base64"),
-  });
+  await page.route("**/fitting-room/model-before.webp", (route) =>
+    route.fulfill({ contentType: "image/png", body: Buffer.from(image, "base64") }));
   await page.getByRole("button", { name: "Preview outfit" }).click();
   await expect(page.getByRole("slider", { name: "Reveal outfit preview" })).toHaveValue("50");
   const comparison = page.locator(".fitting-split");
@@ -307,78 +217,37 @@ test("translucent photos match the downloaded preview on both sides of the compa
   expect(pixels.comparison).toEqual(pixels.expected);
 });
 
-test("replacement validation and a running try-on cannot overlap", async ({ page }) => {
-  let release: () => void = () => {};
-  const hold = new Promise<void>((resolve) => { release = resolve; });
-  await page.route("**/garments/brick-blazer.svg", async (route) => {
-    if (route.request().resourceType() === "fetch") await hold;
-    await route.continue();
-  });
-  await page.goto("/en/fitting-room?product=brick-blazer");
-  await page.getByRole("checkbox", { name: /I agree/ }).check();
-  const sample = page.getByRole("button", { name: "Use sample model" });
-  await sample.click();
-  const start = page.getByRole("button", { name: "Preview outfit" });
-  await expect(start).toBeEnabled();
-  await page.evaluate(() => {
-    const decode = window.createImageBitmap;
-    window.createImageBitmap = (source) => new Promise((resolve) => {
-      window.addEventListener("continue-photo-validation", () => {
-        window.createImageBitmap = decode;
-        resolve(decode(source));
-      }, { once: true });
-    });
-  });
-  const upload = page.getByLabel("Upload photo", { exact: true });
-  await upload.setInputFiles("public/fitting-room/model-before.webp");
-  await expect(page.getByText("Checking your photo…")).toBeVisible();
-  await expect(start).toBeDisabled();
-  await page.evaluate(() => window.dispatchEvent(new Event("continue-photo-validation")));
-  await expect(page.locator(".fitting-photo-token img")).toHaveAttribute("src", /^blob:/);
-
-  await start.click();
-  try {
-    await expect(sample).toBeDisabled();
-    await expect(upload).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Open camera" })).toBeDisabled();
-  } finally {
-    release();
-  }
-  await expect(page.getByRole("slider", { name: "Reveal outfit preview" })).toBeVisible({ timeout: 10000 });
-  await expect(upload).toBeEnabled();
-});
-
-test("preparing a preview locks garment edits without locking personal photo deletion", async ({ page }) => {
+test("starts from garment selection and locks outfit edits while preparing the preview", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   let release: () => void = () => {};
   const hold = new Promise<void>((resolve) => { release = resolve; });
-  await page.route("**/garments/brick-blazer.svg", async (route) => {
-    if (route.request().resourceType() === "fetch") await hold;
-    await route.continue().catch(() => {});
+  await page.route("**/fitting-room/ai/brick-blazer.webp", async (route) => {
+    await hold;
+    await route.continue();
   });
-  await page.goto("/en/fitting-room?product=brick-blazer");
-  const consent = page.getByRole("checkbox", { name: /I agree/ });
-  await expect(page.getByRole("button", { name: "Use sample model" })).toBeInViewport({ ratio: 1 });
-  await consent.check();
-  await page.getByLabel("Upload photo", { exact: true }).setInputFiles("public/fitting-room/model-before.webp");
+  await page.goto("/en/fitting-room");
+  const card = page.getByRole("button", { name: "Relaxed blazer", exact: true });
+  await expect(card).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("img", { name: "Sample model photo" })).toBeVisible();
+  await expect(page.locator('input[type="file"], input[type="checkbox"], video')).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /sample model|camera|delete.*photo/i })).toHaveCount(0);
   const start = page.getByRole("button", { name: "Preview outfit" });
+  await expect(start).toBeDisabled();
+  await card.click();
   await expect(start).toBeEnabled();
   await start.evaluate((button) => button.scrollIntoView({ block: "end", behavior: "instant" }));
   await start.click();
-  const card = page.getByRole("button", { name: "Relaxed blazer", exact: true });
-  await expect(card).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Bottoms", exact: true })).toBeDisabled();
-  await expect(page.getByText("Preparing your preview…")).toBeInViewport({ ratio: 1 });
-  await expect(consent).toBeEnabled();
-  const remove = page.getByRole("button", { name: "Delete my photo" });
-  await expect(remove).toBeEnabled();
-  await remove.click();
-  release();
-  await expect(consent).toBeFocused();
+  try {
+    await expect(card).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Bottoms", exact: true })).toBeDisabled();
+    await expect(page.getByText("Preparing your preview…")).toBeInViewport({ ratio: 1 });
+  } finally {
+    release();
+  }
+  await expect(page.locator(".fitting-frame-status")).toContainText("AI-generated sample image of the model");
   await expect(card).toBeEnabled();
   await expect(card).toHaveAttribute("aria-pressed", "true");
-  await expect(start).toBeDisabled();
-  await expect(page.locator(".fitting-photo-token")).toHaveCount(0);
+  await expect(start).toBeEnabled();
 });
 
 test("thumbnail cards show the selected outfit and preserve category rules", async ({ page }) => {
@@ -402,8 +271,6 @@ test("thumbnail cards show the selected outfit and preserve category rules", asy
 
 test("placement controls move and scale the canvas, and reset restores the overlay", async ({ page }) => {
   await page.goto("/en/fitting-room?product=brick-blazer");
-  await page.getByRole("checkbox", { name: /I agree/ }).check();
-  await page.getByRole("button", { name: "Use sample model" }).click();
   await page.getByRole("button", { name: "Bottoms", exact: true }).click();
   await page.getByRole("button", { name: "Pleated trousers", exact: true }).click();
   await page.getByRole("button", { name: "Preview outfit" }).click();
@@ -434,8 +301,6 @@ test("placement controls move and scale the canvas, and reset restores the overl
 test("the fitting room drawer opens the bag at the top on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/en/fitting-room?product=brick-blazer");
-  await page.getByRole("checkbox", { name: /I agree/ }).check();
-  await page.getByRole("button", { name: "Use sample model" }).click();
   await page.getByRole("button", { name: "Preview outfit" }).click();
   await page.getByRole("combobox", { name: "Select a size : Relaxed blazer" }).selectOption("M", { timeout: 10000 });
   await page.getByRole("button", { name: "Add to bag : Relaxed blazer" }).click();
