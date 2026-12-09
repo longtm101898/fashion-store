@@ -1,17 +1,82 @@
 import { expect, test, type Page } from "@playwright/test";
+import { catalog } from "../src/lib/catalog";
 
 async function capture(page: Page, name: string) {
   if (process.env.COMMERCE_SCREENSHOTS) await page.screenshot({ path: `${process.env.COMMERCE_SCREENSHOTS}/${name}.png` });
 }
 
+for (const [locale, filters, category, remove] of [
+  ["vi", "Bộ lọc", "Áo", "Bỏ bộ lọc"],
+  ["en", "Filters", "Tops", "Remove filter"],
+] as const) {
+  test(`${locale}: category and size deep links restore both chips and matching cards`, async ({ page }) => {
+    await page.goto(`/${locale}/shop?category=tops&size=M`);
+    const main = page.getByRole("main");
+    await expect(main.locator(".shop-filters summary")).toHaveText(`${filters} (2)`);
+    await expect(page.getByRole("button", { name: `${remove}: ${category}` })).toBeVisible();
+    const size = page.getByRole("button", { name: `${remove}: M` });
+    await expect(size).toBeVisible();
+    await expect(main.locator(".shop-grid article h2")).toHaveText(catalog
+      .filter((product) => product.tryOnCategory === "tops" && product.sizes.includes("M"))
+      .map((product) => product.name[locale]));
+    await size.click();
+    await expect(page).toHaveURL(`/${locale}/shop?category=tops`);
+    await page.reload();
+    await expect(main.locator(".shop-filters summary")).toHaveText(`${filters} (1)`);
+  });
+}
+
+test("all shop URL filters and sorting hydrate with the saved currency", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("ltm.currency")) localStorage.setItem("ltm.currency", "USD");
+  });
+  await page.goto("/vi/shop?q=blazer&category=tops&size=M&color=ink&min=50&max=55&sort=price-desc&ref=lookbook");
+  const main = page.getByRole("main");
+  const minimum = main.getByRole("spinbutton", { name: "Tối thiểu" });
+  const maximum = main.getByRole("spinbutton", { name: "Tối đa" });
+  await expect(main.locator(".shop-filters summary")).toHaveText("Bộ lọc (7)");
+  await expect(minimum).toHaveValue("50");
+  await expect(maximum).toHaveValue("55");
+  await expect(page.getByLabel("Sắp xếp")).toHaveValue("price-desc");
+  await expect(main.locator(".shop-grid article h2")).toHaveText(["Blazer dáng suông"]);
+  const currency = page.locator(".currency-switch");
+  await currency.click();
+  await expect(minimum).toHaveValue("");
+  await expect(page).toHaveURL((url) => !url.searchParams.has("min") && !url.searchParams.has("max"));
+  await currency.click();
+  await expect(minimum).toHaveValue("50");
+  await expect(maximum).toHaveValue("55");
+  await page.getByRole("button", { name: "Bỏ bộ lọc: Giá cao đến thấp" }).click();
+  await expect(page.getByLabel("Sắp xếp")).toHaveValue("featured");
+  await expect(page).toHaveURL((url) => url.searchParams.get("ref") === "lookbook"
+    && url.searchParams.get("min") === "50" && !url.searchParams.has("sort"));
+});
+
+test("switching locales does not reinterpret a price bound in a different currency", async ({ page }) => {
+  await page.goto("/en/shop?category=tops");
+  const main = page.getByRole("main");
+  const maximum = main.getByRole("spinbutton", { name: "Maximum" });
+  await maximum.fill("55");
+  await expect(page).toHaveURL((url) => url.searchParams.get("max") === "55" && url.searchParams.get("currency") === "USD");
+  await page.reload();
+  await expect(maximum).toHaveValue("55");
+  expect(await page.evaluate(() => localStorage.getItem("ltm.currency"))).toBeNull();
+  await page.getByRole("link", { name: "Switch language to Vietnamese" }).click();
+  await expect(page).toHaveURL("/vi/shop?category=tops");
+  await expect(main.getByRole("spinbutton", { name: "Tối đa" })).toHaveValue("");
+  await expect(main.locator(".shop-filters summary")).toHaveText("Bộ lọc (1)");
+  await expect(main.getByRole("heading", { name: "Blazer dáng suông", exact: true })).toBeVisible();
+});
+
 for (const width of [390, 1440]) {
   test(`Vietnamese collection, quick purchase and checkout at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await page.goto("/vi/shop");
-    const filters = page.locator(".shop-filters");
+    const main = page.getByRole("main");
+    const filters = main.locator(".shop-filters");
     const filterTrigger = filters.locator("summary");
     const search = filters.getByRole("searchbox");
-    const cards = page.locator(".shop-grid article");
+    const cards = main.locator(".shop-grid article");
     if (width === 390) {
       await expect(filters).not.toHaveAttribute("open");
       await expect(cards.nth(1).locator("img")).toBeInViewport({ ratio: 0.8 });
@@ -27,7 +92,7 @@ for (const width of [390, 1440]) {
     await expect(filterTrigger).toHaveText("Bộ lọc (1)");
 
     await page.goto("/vi/shop?q=zzzzzz");
-    const empty = page.locator(".empty-results");
+    const empty = main.locator(".empty-results");
     for (const name of ["Áo", "Quần & chân váy", "Đầm liền"]) {
       await expect(empty.getByRole("link", { name, exact: true })).toBeVisible();
     }
@@ -95,34 +160,35 @@ for (const width of [390, 1440]) {
   test(`Vietnamese PDP sizing and purchase at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await page.goto("/vi/shop/brick-blazer");
-    const primary = page.locator(".pdp-purchase").getByRole("button", { name: "Thêm vào giỏ" });
-    const sticky = page.locator(".sticky-purchase");
-    await expect(page.locator(".gallery-frame")).toHaveCSS("aspect-ratio", "3 / 4");
+    const main = page.getByRole("main");
+    const primary = main.locator(".pdp-purchase").getByRole("button", { name: "Thêm vào giỏ" });
+    const sticky = main.locator(".sticky-purchase");
+    await expect(main.locator(".gallery-frame")).toHaveCSS("aspect-ratio", "3 / 4");
     await page.getByRole("button", { name: "Cận chất liệu", exact: true }).click();
-    await expect(page.locator(".fabric-inspection")).toContainText("265 g/m²");
+    await expect(main.locator(".fabric-inspection")).toContainText("265 g/m²");
     await capture(page, `${width}-fabric`);
-    await page.getByText("Phom dáng & Số đo", { exact: true }).click();
-    await page.getByText("Hướng dẫn chọn cỡ", { exact: true }).click();
+    await main.getByText("Phom dáng & Số đo", { exact: true }).click();
+    await main.getByText("Hướng dẫn chọn cỡ", { exact: true }).click();
     const table = page.getByRole("table");
     await expect(table.getByRole("rowheader")).toHaveText(["S", "M", "L", "XL"]);
-    await expect(page.locator(".related-products article")).toHaveCount(4);
+    await expect(main.locator(".related-products article")).toHaveCount(4);
     await capture(page, `${width}-sizes`);
     await primary.scrollIntoViewIfNeeded();
     await expect(primary).toHaveCSS("background-color", "rgb(157, 50, 42)");
     await expect(sticky).toBeHidden();
-    await page.locator(".pdp-purchase").getByRole("button", { name: "Tăng số lượng" }).click();
+    await main.locator(".pdp-purchase").getByRole("button", { name: "Tăng số lượng" }).click();
     if (width === 390) {
-      await page.locator(".related-products").scrollIntoViewIfNeeded();
+      await main.locator(".related-products").scrollIntoViewIfNeeded();
       await expect(sticky).toBeVisible();
       await expect(sticky).toHaveCSS("z-index", "35");
       await expect(sticky).toHaveCSS("background-color", "rgb(255, 252, 246)");
       await expect(sticky).toContainText("Chọn cỡ");
       await sticky.getByRole("button").click();
-      await expect(page.getByText("Hãy chọn kích cỡ trước khi thêm vào giỏ.")).toBeVisible();
+      await expect(main.getByText("Hãy chọn kích cỡ trước khi thêm vào giỏ.")).toBeVisible();
     }
     await page.getByRole("radio", { name: "M", exact: true }).press("Space");
     if (width === 390) {
-      await page.locator(".related-products").scrollIntoViewIfNeeded();
+      await main.locator(".related-products").scrollIntoViewIfNeeded();
       await expect(sticky).toContainText("Kích cỡ: M");
       await capture(page, "390-sticky");
       await sticky.getByRole("button").click();

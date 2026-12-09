@@ -1,5 +1,5 @@
-import { matchesQuery, productColors, tryOnCategories, type Product, type Size, type TryOnCategory } from "./catalog";
-import type { Currency, Locale } from "./store";
+import { catalog, matchesQuery, productColors, sizes, tryOnCategories, type Product, type Size, type TryOnCategory } from "./catalog";
+import { isCurrency, type Currency, type Locale } from "./store";
 
 export const sortOptions = ["featured", "price-asc", "price-desc", "name"] as const;
 export type Sort = (typeof sortOptions)[number];
@@ -15,6 +15,36 @@ export type ShopFilters = {
 
 export function readCategory(value?: string): ShopFilters["category"] {
   return tryOnCategories.find((category) => category === value) ?? "";
+}
+
+export type ShopQuery = Omit<ShopFilters, "minimum" | "maximum"> & {
+  range: { minimum: string; maximum: string };
+  priceCurrency: Currency | null;
+  sort: Sort;
+};
+
+export function readShopQuery(params: Record<string, string | string[] | undefined>): ShopQuery {
+  function read(key: string) {
+    const value = params[key];
+    return typeof value === "string" ? value.trim() : "";
+  }
+  function price(key: string) {
+    const value = read(key);
+    return /^(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value) && Number.isFinite(Number(value)) ? value : "";
+  }
+  const size = read("size");
+  const color = read("color");
+  const sort = read("sort");
+  const priceCurrency = read("currency");
+  return {
+    query: read("q").slice(0, 120),
+    category: readCategory(read("category")),
+    size: sizes.find((option) => option === size) ?? "",
+    color: color && catalog.some((product) => productColors(product).some((option) => option.id === color)) ? color : "",
+    range: { minimum: price("min"), maximum: price("max") },
+    priceCurrency: isCurrency(priceCurrency) ? priceCurrency : null,
+    sort: sortOptions.find((option) => option === sort) ?? "featured",
+  };
 }
 
 export function catalogColors(products: readonly Product[], locale: Locale) {

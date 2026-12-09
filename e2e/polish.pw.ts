@@ -16,8 +16,9 @@ test("localized product pages expose matching offers, canonical URLs and social 
     }
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", `${site}/social/ltm-collection.jpg`);
     await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", locale === "vi" ? "vi_VN" : "en_US");
-    const raw = await page.locator('script[type="application/ld+json"]').textContent();
-    await expect(page.locator(".product-identifiers")).toContainText("LTM-101");
+    const main = page.getByRole("main");
+    const raw = await main.locator('script[type="application/ld+json"]').textContent();
+    await expect(main.locator(".product-identifiers")).toContainText("LTM-101");
     expect(JSON.parse(raw ?? "")).toMatchObject({
       "@type": "Product", sku: "LTM-101", offers: { priceCurrency: currency, price, url: site + path },
     });
@@ -52,7 +53,7 @@ test("the PDP secondary try-on action has a one-pixel ink outline", async ({ pag
 
 test("reduced motion keeps fabric inspection and dialog usable without animation", async ({ page }) => {
   await page.goto("/en/shop/brick-blazer");
-  const gallery = page.locator(".gallery-frame img");
+  const gallery = page.getByRole("main").locator(".gallery-frame img");
   const bag = page.getByRole("dialog", { name: "Bag" });
   await expect(gallery).toHaveCSS("transition-duration", "0.24s");
   await page.getByRole("button", { name: "Bag (0)" }).click();
